@@ -4,9 +4,9 @@
 <title>Banten Muda Farm | Smart Farming Portal</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
 <style>
-:root{--bg:#F4F8F5;--card:#fff;--tx:#12301F;--mu:#5B7566;--bd:#DEE9E2;--pr:#1B7F4B;--pr2:#E4F4EA;--pr3:#2FA866;--ok:#188A52;--wn:#B97800;--bd2:#D64545;--okb:#E2F5EA;--wnb:#FFF3D6;--bdb:#FDE4E4;--sh:0 8px 24px rgba(14,60,80,.07);box-sizing:border-box}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B1812;--card:#12261B;--tx:#E6F2EA;--mu:#98B0A2;--bd:#25402F;--pr:#4CC983;--pr2:#16372A;--ok:#4BD08A;--wn:#F0B545;--bd2:#FF7B7B;--okb:#12352A;--wnb:#40331A;--bdb:#402225;--sh:0 8px 24px rgba(0,0,0,.35);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0B1812;--card:#12261B;--tx:#E6F2EA;--mu:#98B0A2;--bd:#25402F;--pr:#4CC983;--pr2:#16372A;--ok:#4BD08A;--wn:#F0B545;--bd2:#FF7B7B;--okb:#12352A;--wnb:#40331A;--bdb:#402225;--sh:0 8px 24px rgba(0,0,0,.35);color-scheme:dark}
+:root{--bg:#F6F8F6;--card:#FFFFFF;--tx:#20352A;--mu:#718176;--bd:#E3EAE5;--pr:#287A52;--pr2:#EAF3ED;--pr3:#3A8A63;--ok:#347A55;--wn:#9A742F;--bd2:#B85C5C;--okb:#EDF5EF;--wnb:#F8F3E8;--bdb:#F8EEEE;--sh:0 4px 16px rgba(30,65,45,.045);box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111B15;--card:#19271E;--tx:#E8EFEA;--mu:#A3B2A7;--bd:#304137;--pr:#70B58B;--pr2:#20372A;--pr3:#83C49B;--ok:#80C49A;--wn:#D2B36F;--bd2:#D88787;--okb:#20372A;--wnb:#3A3324;--bdb:#3A2929;--sh:0 4px 16px rgba(0,0,0,.20);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111B15;--card:#19271E;--tx:#E8EFEA;--mu:#A3B2A7;--bd:#304137;--pr:#70B58B;--pr2:#20372A;--pr3:#83C49B;--ok:#80C49A;--wn:#D2B36F;--bd2:#D88787;--okb:#20372A;--wnb:#3A3324;--bdb:#3A2929;--sh:0 4px 16px rgba(0,0,0,.20);color-scheme:dark}
 *{box-sizing:border-box}html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 70px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom,0px)}
 .w{max-width:780px;margin:0 auto;padding:0 16px}
@@ -1323,6 +1323,18 @@ button,input,select,textarea{max-width:100%;font:inherit}
   }
 }
 
+
+/* Filter riwayat kolam: segmented controls yang proporsional dan profesional */
+.water-filter-wrap{margin:8px 0 18px;padding:14px 15px;background:var(--bg);border:1px solid var(--bd);border-radius:15px}
+.water-filter-caption{font-size:12px;font-weight:750;letter-spacing:.02em;color:var(--mu);margin:0 0 10px}
+.water-filter-list{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.water-filter-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border:1px solid var(--bd);border-radius:11px;background:var(--card);color:var(--tx);font:600 13px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 1px 3px rgba(15,55,30,.04);transition:background .18s,border-color .18s,color .18s,box-shadow .18s,transform .18s}
+.water-filter-btn:hover{border-color:var(--pr);color:var(--pr);transform:translateY(-1px);box-shadow:0 4px 10px rgba(20,100,55,.08)}
+.water-filter-btn.active{background:linear-gradient(135deg,var(--pr),var(--pr3));border-color:transparent;color:#fff;box-shadow:0 4px 11px rgba(27,127,75,.2)}
+.water-filter-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--pr) 25%,transparent);outline-offset:2px}
+.water-filter-btn .wf-icon{font-size:15px;line-height:1;opacity:.85}
+@media(max-width:600px){.water-filter-wrap{padding:12px;border-radius:13px}.water-filter-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.water-filter-btn{width:100%;min-width:0;min-height:40px;padding:0 9px;font-size:12px}.water-filter-btn .wf-icon{font-size:14px}}
+@media(max-width:360px){.water-filter-list{grid-template-columns:1fr 1fr}.water-filter-btn{font-size:11px}}
 </style>
 <style id="bmf-professional-v3">
 /* BMF PROFESSIONAL PORTAL — refined visual system */
@@ -3285,7 +3297,11 @@ function vGrowth(){
  const harvestDate=harvestDays===null?'-':new Date(Date.now()+harvestDays*86400000).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
  const maxABW=Math.max(1,...samples.map(x=>+x.abw||0),target);
  const chart=samples.length?`<div class="bmfg-chart">${samples.map((x,i)=>{const h=Math.max(8,(+x.abw/maxABW)*150);return `<div class="bmfg-point"><div class="bmfg-value">${f(x.abw)} g</div><div class="bmfg-bar" style="height:${h}px"></div><small>${new Date(x.tgl+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'short'})}</small></div>`}).join('')}</div>`:`<div class="tc-chart-empty"><b>Belum ada data grafik</b><span>Tambahkan sampling bobot untuk mulai melihat pertumbuhan ikan.</span></div>`;
- return `<div class="card"><div class="hrow"><h2>Monitoring Pertumbuhan Ikan</h2><span class="bx ok">Per kolam</span></div><label>Pilih kolam<select onchange="setPond(this.value)">${opts(pid)}</select></label><div class="mu" style="margin-top:8px">${esc(p.nama)} · Tebar ${p.tgl} · ${f(days(p.tgl))} hari pemeliharaan</div></div>
+ return `<div class="card pond-picker-card">
+  <div class="pond-picker-heading"><span class="pond-picker-icon">◉</span><div><b>Pilih Kolam</b><small>Monitoring pertumbuhan berdasarkan kolam</small></div></div>
+  <div class="pond-picker-control"><select class="pond-picker-select" aria-label="Pilih kolam" onchange="setPond(this.value)">${opts(pid)}</select><span class="pond-picker-chevron">⌄</span></div>
+  <div class="pond-picker-meta">${esc(p.nama)} · Tebar ${p.tgl} · ${f(days(p.tgl))} hari pemeliharaan</div>
+ </div>
  <div class="g">
   <div class="card bmfg-metric"><span>ABW · Bobot rata-rata</span><b>${f(last.abw)} g</b><small>Sampling terakhir</small></div>
   <div class="card bmfg-metric"><span>ADG · Pertumbuhan harian</span><b>${adg===null?'-':f(adg)+' g/hari'}</b><small>${daysBetween>0?'Dari dua sampling terakhir':'Perlu minimal dua sampling'}</small></div>
@@ -3307,7 +3323,10 @@ function vPakan(){if(!S.ponds.length)return noPond;if(!P(pid))pid=S.ponds[0].id;
  const bm=cal.pop*cal.abw/1000,day=bm*cal.fr/100;
  const fs=S.feed.filter(x=>x.pond===pid).sort((a,b)=>b.tgl.localeCompare(a.tgl)),tp=fs.reduce((a,x)=>a+x.kg,0),p=P(pid);
  const sold=S.sales.filter(x=>x.pond===pid).reduce((a,x)=>a+x.kg,0),gain=bio(c)+sold-p.jml*p.abw/1000,fcr=gain>0&&tp>0?tp/gain:null;
- return `<div class="card"><label>Kolam<select onchange="setPond(this.value)">${opts(pid)}</select></label></div>
+ return `<div class="card pond-picker-card">
+  <div class="pond-picker-heading"><span class="pond-picker-icon">◉</span><div><b>Pilih Kolam</b><small>Tentukan kolam untuk melihat data dan kalkulasi</small></div></div>
+  <div class="pond-picker-control"><select class="pond-picker-select" aria-label="Pilih kolam" onchange="setPond(this.value)">${opts(pid)}</select><span class="pond-picker-chevron">⌄</span></div>
+ </div>
  <div class="card"><h2>Kalkulator FR (feeding rate)</h2><div class="mu">Pakan harian (kg) = Biomassa (kg) × FR (%) ; Biomassa = populasi × bobot rata-rata (g) ÷ 1000</div><div class="g" style="margin-top:10px">
  <div><label>Populasi (ekor)<input type="number" value="${cal.pop}" oninput="cal.pop=+this.value;calc()"></label></div>
  <div><label>Bobot rata-rata (g)<input type="number" step="any" value="${cal.abw}" oninput="cal.abw=+this.value;if(cal.auto)cal.fr=frGuide(cal.abw);calc(true)"></label></div>
@@ -3328,11 +3347,43 @@ function vJual(){if(!S.ponds.length)return noPond;const tk=S.sales.reduce((a,x)=
 const RULE={suhu:[['Suhu (°C)',v=>v>=26&&v<=32?0:v>=24&&v<=34?1:2]],ph:[['pH',v=>v>=6.5&&v<=8.5?0:v>=6&&v<=9?1:2]],nh3:[['Amonia TAN (mg/L)',v=>v<1?0:v<=2?1:2]],no2:[['Nitrit (mg/L)',v=>v<1?0:v<=3?1:2]],flok:[['Flok (mL/L)',v=>v>=5&&v<=30?0:v<=50?1:2]]};
 const cls=['ok','wn','bad'];
 const badges=w=>Object.keys(RULE).map(k=>`<span class="bx ${cls[RULE[k][0][1](w[k])]}">${RULE[k][0][0].split(' ')[0]} ${f(w[k])}</span>`).join('');
+function filterWaterHistory(pondId){
+ const groups=document.querySelectorAll('[data-water-group]');
+ groups.forEach(el=>{el.style.display=(pondId==='all'||el.dataset.waterGroup===pondId)?'':'none'});
+ document.querySelectorAll('.water-filter-btn').forEach(btn=>{
+  const active=btn.dataset.pondFilter===String(pondId);
+  btn.classList.toggle('active',active);
+  btn.setAttribute('aria-pressed',active?'true':'false');
+ });
+ const empty=document.getElementById('waterFilterEmpty');
+ const visible=[...groups].some(el=>el.style.display!=='none'&&el.querySelector('[data-water-record]'));
+ if(empty)empty.style.display=visible?'none':'';
+}
+// Pintasan input perawatan air: kode singkat diperluas menjadi nama produk dan dosis.
+function expandWaterTreatmentShortcut(el){
+ const raw=String(el.value||'');
+ const key=raw.trim().toLowerCase().replace(/\s+/g,'');
+ const shortcuts={
+  'nbacc':'BACILLUS POWDER 7 g + KULTURAN DENIFIT 1 L'
+ };
+ if(shortcuts[key]){el.value=shortcuts[key];el.dispatchEvent(new Event('change',{bubbles:true}));}
+}
 function vAir(){if(!S.ponds.length)return noPond;
  const extra=[['garam','Garam (g)','number'],['kapur','Kapur CaCO₃ (g)','number'],['antibiotik','Antibiotik / Probiotik','text'],['molase','Molase (g)','number'],['tinggi','Tinggi air (cm)','number'],['warna','Warna air','text']];
- return `<div class="card"><h2>Catat parameter &amp; perawatan air</h2><form class="fish-water-form" onsubmit="return sub(event,'water')"><div class="g">${pondSel('pond')}${inp('Tanggal','tgl','date',`value="${today()}"`)}${Object.keys(RULE).map(k=>inp(RULE[k][0][0],k,'number','step="any"')).join('')}${extra.map(([k,l,t])=>inp(l,k,t,t==='number'?'step="any" min="0"':'placeholder="Isi jenis / keterangan"')).join('')}</div><button class="p">Simpan catatan air</button></form>
+ const sorted=[...S.water].sort((a,b)=>b.tgl.localeCompare(a.tgl));
+ const groups=S.ponds.map(pond=>{
+  const records=sorted.filter(w=>w.pond===pond.id);
+  return `<section class="water-pond-group" data-water-group="${esc(String(pond.id))}">
+   <div class="hrow" style="margin:16px 0 6px"><h2 style="margin:0">${esc(pond.nama||'Kolam')}</h2><span class="bx">${records.length} catatan</span></div>
+   ${records.length?records.map(w=>`<div class="row" data-water-record><div><b>${esc(pond.nama||'Kolam')} · ${esc(w.tgl||'-')}</b><div>${badges(w)}</div><div class="mu">Garam: ${w.garam==null?'-':f(w.garam)+' g'} · Kapur CaCO₃: ${w.kapur==null?'-':f(w.kapur)+' g'}</div><div class="mu">Antibiotik/Probiotik: ${esc(w.antibiotik||'-')} · Molase: ${w.molase==null?'-':f(w.molase)+' g'}</div><div class="mu">Flok: ${w.flok==null?'-':f(w.flok)+' mL/L'} · Tinggi air: ${w.tinggi==null?'-':f(w.tinggi)+' cm'} · Warna: ${esc(w.warna||'-')}</div></div><div class="record-actions"><button class="edit-btn" onclick="editRecord('water','${w.id}')">Edit</button><button class="x" onclick="del('water','${w.id}')">Hapus</button></div></div>`).join(''):'<div class="mu">Belum ada catatan untuk kolam ini.</div>'}
+  </section>`;
+ }).join('');
+ return `<div class="card"><h2>Catat parameter &amp; perawatan air</h2><form class="fish-water-form" onsubmit="return sub(event,'water')"><div class="g">${pondSel('pond')}${inp('Tanggal','tgl','date',`value="${today()}"`)}${Object.keys(RULE).map(k=>inp(RULE[k][0][0],k,'number','step="any"')).join('')}${extra.map(([k,l,t])=>k==='antibiotik'?inp(l,k,t,'placeholder="Ketik kode, contoh: nbacc" list="water-treatment-suggestions" oninput="expandWaterTreatmentShortcut(this)" autocomplete="off"'):inp(l,k,t,t==='number'?'step="any" min="0"':'placeholder="Isi jenis / keterangan"')).join('')}<datalist id="water-treatment-suggestions"><option value="BACILLUS POWDER 7 g + KULTURAN DENIFIT 1 L"></option></datalist></div><button class="p">Simpan catatan air</button></form>
  <div class="mu" style="margin-top:8px">Catat kualitas air dan tindakan perawatan dalam satu rekaman: suhu, pH, amonia, nitrit, flok, garam, kapur CaCO₃, antibiotik/probiotik, molase, tinggi air, dan warna air.</div></div>
- <div class="card"><h2>Riwayat parameter &amp; perawatan</h2>${S.water.length?[...S.water].sort((a,b)=>b.tgl.localeCompare(a.tgl)).map(w=>`<div class="row"><div><b>${esc(P(w.pond)?.nama||'-')} · ${w.tgl}</b><div>${badges(w)}</div><div class="mu">Garam: ${w.garam==null?'-':f(w.garam)+' g'} · Kapur CaCO₃: ${w.kapur==null?'-':f(w.kapur)+' g'}</div><div class="mu">Antibiotik/Probiotik: ${esc(w.antibiotik||'-')} · Molase: ${w.molase==null?'-':f(w.molase)+' g'}</div><div class="mu">Flok: ${w.flok==null?'-':f(w.flok)+' mL/L'} · Tinggi air: ${w.tinggi==null?'-':f(w.tinggi)+' cm'} · Warna: ${esc(w.warna||'-')}</div></div><div class="record-actions"><button class="edit-btn" onclick="editRecord('water','${w.id}')">Edit</button><button class="x" onclick="del('water','${w.id}')">Hapus</button></div></div>`).join(''):'<div class="mu">Belum ada data.</div>'}</div>`}
+ <div class="card"><div class="hrow"><h2>Riwayat parameter &amp; perawatan</h2><span class="bx ok">${S.water.length} catatan</span></div>
+ <div class="water-filter-wrap"><div class="water-filter-caption">Tampilkan riwayat berdasarkan kolam</div><div class="water-filter-list" role="group" aria-label="Filter riwayat kolam"><button type="button" class="water-filter-btn active" data-pond-filter="all" aria-pressed="true" onclick="filterWaterHistory('all')"><span class="wf-icon">▦</span>Semua Kolam</button>${S.ponds.map(p=>`<button type="button" class="water-filter-btn" data-pond-filter="${esc(String(p.id))}" aria-pressed="false" onclick="filterWaterHistory('${esc(String(p.id))}')"><span class="wf-icon">◉</span>${esc(p.nama||'Kolam')}</button>`).join('')}</div></div>
+ ${S.water.length?groups:'<div class="mu">Belum ada data.</div>'}<div id="waterFilterEmpty" class="mu" style="display:none;padding:12px 0">Belum ada catatan untuk kolam yang dipilih.</div></div>`}
+
 const PAL=['#1B7F4B','#E07A1F','#7B5BD6','#D64545','#2E9E5B','#C79A00'],dm=d=>d.slice(8)+'/'+d.slice(5,7);
 const PM=[['ph','pH'],['suhu','Suhu'],['nh3','Amonia'],['no2','Nitrit'],['flok','Flok']],RANGE={suhu:[26,32],ph:[6.5,8.5],nh3:[null,1],no2:[null,1],flok:[5,30]};
 const HP={ph:{n:'pH',u:'',lo:5.5,hi:6.5,ic:'drop'},tds:{n:'TDS',u:' ppm',lo:700,hi:1400,ic:'db'},ec:{n:'EC',u:' mS/cm',lo:1.2,hi:2,ic:'bolt'},suhu:{n:'Suhu Air',u:' \u00b0C',lo:24,hi:28,ic:'therm'}};
@@ -4195,15 +4246,57 @@ init();
  const $v=id=>document.getElementById(id);
  const panel=$v('bmfVoicePanel'),fab=$v('bmfVoiceFab'),talk=$v('bmvTalk'),status=$v('bmvStatus'),dot=$v('bmvDot'),msgs=$v('bmvMessages'),text=$v('bmvText'),send=$v('bmvSend');
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- let recognition=null,voiceActive=false,recognitionStarting=false,isSpeaking=false,busy=false,history=[],restartTimer=null;
+ let recognition=null,voiceActive=false,recognitionStarting=false,isSpeaking=false,busy=false,history=[],restartTimer=null,greetedThisOpen=false;
  let audioContext=null,activeSource=null,playbackToken=0;
  const setStatus=(s,live=false)=>{status.textContent=s;dot.classList.toggle('live',!!live)};
  function addMsg(who,txt){const empty=msgs.querySelector('.bmv-empty');if(empty)empty.remove();const d=document.createElement('div');d.className='bmv-msg '+who;d.textContent=txt;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
  function note(txt){addMsg('note',txt)}
- function openPanel(){panel.classList.add('open');fab.style.display='none'}
+ function bmfGreetingName(){
+  const profileName=String(S?.profile?.name||'').trim();
+  const metaName=String(currentUser?.user_metadata?.full_name||currentUser?.user_metadata?.name||'').trim();
+  const emailName=String(currentUser?.email||'').split('@')[0].replace(/[._-]+/g,' ').trim();
+  return (profileName||metaName||emailName||'Sahabat BMF').split(/\s+/)[0];
+ }
+ function bmfGreeting(){
+  const hour=new Date().getHours();
+  const salutation=hour>=4&&hour<11?'Selamat pagi':hour>=11&&hour<15?'Selamat siang':hour>=15&&hour<18?'Selamat sore':'Selamat malam';
+  const name=bmfGreetingName();
+  const greetings=[
+   `${salutation}, ${name}! 👋 Senang ketemu lagi. Mau cek kondisi kolam, hitung pakan, atau langsung catat kegiatan hari ini?`,
+   `${salutation}, ${name}! 🌿 BMF-AI siap bantu. Ada kabar terbaru dari kolam hari ini? Kita bisa cek data atau catat lewat suara.`,
+   `Halo ${name}, ${salutation}! 🐟 Yuk lanjut pantau Banten Muda Farm. Mau tanya data, minta hitungkan, atau simpan catatan baru?`
+  ];
+  return greetings[Math.floor(Math.random()*greetings.length)];
+ }
+ function openPanel(){
+  panel.classList.add('open');fab.style.display='none';
+  if(!greetedThisOpen){
+   const greeting=bmfGreeting();
+   addMsg('ai',greeting);greetedThisOpen=true;
+   try{unlockAudio();playElevenLabs(greeting,true).catch(err=>console.warn('Sapaan suara BMF-AI:',err))}
+   catch(err){console.warn('Sapaan suara BMF-AI tidak dapat dimulai:',err)}
+  }
+ }
  function closePanel(){stopVoice(false);panel.classList.remove('open');fab.style.display='grid'}
  fab.addEventListener('click',openPanel);$v('bmvClose').addEventListener('click',closePanel);
- function farmSnapshot(){try{const d=typeof S!=='undefined'?S:{};const copy=v=>Array.isArray(v)?v.slice():[];return {waktu_snapshot:new Date().toLocaleString('id-ID'),kolam:copy(d.ponds),sampling_ikan:copy(d.samp),riwayat_pakan:copy(d.feed),penjualan:copy(d.sales),pemeriksaan_air:copy(d.water),pencatatan_hidroponik:copy(d.hidro),peternakan:d.ternak||{},pengaturan:d.cfg||{},catatan:'Snapshot catatan akun Banten Muda Farm. Data sensor hanya sesuai catatan yang tersimpan, bukan pembacaan langsung.'};}catch(e){return {catatan:'Data usaha belum dapat dibaca dari halaman ini.'}}}
+ function farmSnapshot(){try{
+  const d=typeof S!=='undefined'?S:{},copy=v=>Array.isArray(v)?v.slice():[];
+  const ponds=copy(d.ponds),feeds=copy(d.feed),samples=copy(d.samp),waters=copy(d.water),sales=copy(d.sales);
+  const pondFor=id=>ponds.find(p=>String(p.id)===String(id));
+  const pondName=id=>pondFor(id)?.nama||'Kolam tidak teridentifikasi';
+  const enrichedFeeds=feeds.map(x=>({...x,kolam_id:x.pond,kolam_nama:pondName(x.pond),pakan_gram:Number(x.kg||0)*1000}));
+  const feedTotals=ponds.map(p=>{
+   const rows=feeds.filter(x=>String(x.pond)===String(p.id));
+   return {kolam:p.nama,kolam_id:p.id,jumlah_catatan:rows.length,total_pakan_kg:rows.reduce((a,x)=>a+Number(x.kg||0),0),total_pakan_gram:rows.reduce((a,x)=>a+Number(x.kg||0)*1000,0),total_kematian_ekor:rows.reduce((a,x)=>a+Number(x.mati||0),0)};
+  });
+  const latestByPond=ponds.map(p=>{
+   const sm=samples.filter(x=>String(x.pond)===String(p.id)).sort((a,b)=>String(b.tgl).localeCompare(String(a.tgl)))[0];
+   const wa=waters.filter(x=>String(x.pond)===String(p.id)).sort((a,b)=>String(b.tgl).localeCompare(String(a.tgl)))[0];
+   const c=cur(p.id),ft=feedTotals.find(x=>String(x.kolam_id)===String(p.id));
+   return {kolam:p.nama,kolam_id:p.id,jenis_ikan:p.jenis,tanggal_tebar:p.tgl,volume_m3:Number(p.vol||0),populasi_tebar_awal:Number(p.jml||0),populasi_hidup_terkini:c.pop,bobot_rata_rata_terkini_g:c.abw,biomassa_terkini_kg:bio(c),sampling_terakhir:sm||null,parameter_air_terakhir:wa||null,total_pakan_kg:ft?.total_pakan_kg||0,total_pakan_gram:ft?.total_pakan_gram||0,total_kematian_ekor:ft?.total_kematian_ekor||0};
+  });
+  return {waktu_snapshot:new Date().toLocaleString('id-ID'),profil_pengguna:d.profile||{},kolam:ponds,ringkasan_kondisi_per_kolam:latestByPond,sampling_ikan:samples,riwayat_pakan:enrichedFeeds,ringkasan_pakan_per_kolam:feedTotals,penjualan:sales.map(x=>({...x,kolam_nama:pondName(x.pond)})),pemeriksaan_air:waters.map(x=>({...x,kolam_nama:pondName(x.pond)})),pencatatan_hidroponik:copy(d.hidro),peternakan:d.ternak||{},pengaturan:d.cfg||{},instruksi_data:'Jawab berdasarkan data tersedia. Gunakan nama kolam. Total pakan adalah jumlah kg pada catatan kolam. Populasi hidup terkini dihitung dari sampling terakhir dikurangi kematian setelah tanggal sampling. Parameter air terakhir mengikuti tanggal terbaru. Jika data tidak ada atau kolam tidak cocok, katakan jujur dan jangan mengarang. Bedakan catatan historis dari kondisi sensor real-time.'};
+ }catch(e){return {catatan:'Data usaha belum dapat dibaca dari halaman ini.'}}}
 
  // AudioContext dibuka langsung dari sentuhan pengguna. Ini menghindari
  // penolakan autoplay yang sering terjadi pada Safari/iOS dan browser tertanam.
@@ -4220,8 +4313,8 @@ init();
   try{if(activeSource){activeSource.onended=null;activeSource.stop(0);activeSource.disconnect();activeSource=null}}catch{}
  }
  const ELEVENLABS_VOICE_ID='cgSgspJ2msm6clMCkdW9';
- async function playElevenLabs(textToSpeak){
-  if(!voiceActive||!textToSpeak)return false;
+ async function playElevenLabs(textToSpeak,forceSpeak=false){
+  if((!voiceActive&&!forceSpeak)||!textToSpeak)return false;
   const token=++playbackToken;
   stopSpeaking();
   const myToken=playbackToken;
@@ -4253,17 +4346,21 @@ init();
    }
    const bytes=await response.arrayBuffer();
    if(!bytes.byteLength)throw new Error('File audio kosong. Periksa Secret ELEVENLABS_API_KEY dan log Edge Function.');
-   if(!voiceActive||myToken!==playbackToken)return false;
+   if((!voiceActive&&!forceSpeak)||myToken!==playbackToken)return false;
    const decoded=await ctx.decodeAudioData(bytes.slice(0));
-   if(!voiceActive||myToken!==playbackToken)return false;
+   if((!voiceActive&&!forceSpeak)||myToken!==playbackToken)return false;
    const source=ctx.createBufferSource();
    source.buffer=decoded;source.connect(ctx.destination);activeSource=source;
    source.onended=()=>{
     if(activeSource===source){activeSource=null;try{source.disconnect()}catch{}}
-    if(myToken===playbackToken&&voiceActive){
+    if(myToken===playbackToken){
      isSpeaking=false;
-     setStatus('Mendengarkan · silakan bicara',true);
-     clearTimeout(restartTimer);restartTimer=setTimeout(startRecognition,250);
+     if(voiceActive){
+      setStatus('Mendengarkan · silakan bicara',true);
+      clearTimeout(restartTimer);restartTimer=setTimeout(startRecognition,250);
+     }else if(forceSpeak){
+      setStatus('Sapaan suara selesai · siap membantu');
+     }
     }
    };
    setStatus('BMF-AI sedang berbicara · Anda bisa menyela',true);
@@ -4281,21 +4378,171 @@ init();
   }
  }
  function speakAnswer(answer){return playElevenLabs(answer)}
+ function bmfNormalizeWords(v){
+  return String(v??'').toLowerCase().replace(/[.,!?;:]/g,' ').replace(/\bsatu\b/g,'1').replace(/\bdua\b/g,'2').replace(/\btiga\b/g,'3').replace(/\bempat\b/g,'4').replace(/\blima\b/g,'5').replace(/\benam\b/g,'6').replace(/\btujuh\b/g,'7').replace(/\bdelapan\b/g,'8').replace(/\bsembilan\b/g,'9').replace(/\s+/g,' ').trim();
+ }
+ function bmfPondFromSpeech(text){
+  const q=bmfNormalizeWords(text);
+  let found=S.ponds.find(p=>{const n=bmfNormalizeWords(p.nama);return n&&q.includes(n)});
+  if(found)return found;
+  const m=q.match(/\bkolam\s*(\d+)\b/);
+  if(m){
+   const n=Number(m[1]);
+   found=S.ponds.find(p=>{const pn=bmfNormalizeWords(p.nama);return pn.includes(String(n))})||S.ponds[n-1];
+  }
+  if(!found&&S.ponds.length===1&&/\bkolam\b/.test(q))found=S.ponds[0];
+  return found||null;
+ }
+ function bmfWordNumber(text){
+  const words=String(text||'').toLowerCase().trim().split(/\s+/);
+  const small={nol:0,satu:1,se:1,dua:2,tiga:3,empat:4,lima:5,enam:6,tujuh:7,delapan:8,sembilan:9,sepuluh:10,sebelas:11,seratus:100,seribu:1000};
+  let total=0,part=0,used=false;
+  for(const w of words){
+   if(w==='belas'){part=(part||1)+10;used=true;continue}
+   if(w==='puluh'){const r=part%100;part=part-r+(r||1)*10;used=true;continue}
+   if(w==='ratus'){part=(part||1)*100;used=true;continue}
+   if(w==='ribu'){total+=(part||1)*1000;part=0;used=true;continue}
+   if(Object.prototype.hasOwnProperty.call(small,w)){part+=small[w];used=true;continue}
+   if(w==='dan')continue;
+   return null;
+  }
+  return used?total+part:null;
+ }
+ function bmfParseFeedAmount(text){
+  const q=String(text||'').toLowerCase().replace(/,/g,'.');
+  const digit=q.match(/(\d+(?:\.\d+)?)\s*(kilogram|kilograms|kilo|kg|gram|grams|gr|g)\b/i);
+  if(digit){const n=Number(digit[1]);return /^(kg|kilo|kilogram|kilograms)$/.test(digit[2])?n:n/1000}
+  const word=q.match(/\b((?:(?:nol|satu|se|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belas|puluh|ratus|ribu|dan)\s*)+)(?:gram|grams|gr|g|kilogram|kilograms|kilo|kg)\b/i);
+  if(word){const n=bmfWordNumber(word[1]);if(n!==null)return /(?:kg|kilo|kilogram)/i.test(word[0])?n:n/1000}
+  return null;
+ }
+ function bmfIsMortalityCommand(text){
+  const q=bmfNormalizeWords(text);
+  return /^(catat|rekam|simpan|tambahkan|input|masukkan)\b/.test(q)&&/(kematian|ikan mati|mati)/.test(q);
+ }
+ async function bmfSaveMortalityFromSpeech(text){
+  if(ro)throw new Error('Akun sedang dalam mode hanya baca, jadi catatan tidak dapat disimpan.');
+  if(!currentUser)throw new Error('Silakan login terlebih dahulu.');
+  const pond=bmfPondFromSpeech(text),m=String(text).match(/(\d+(?:[.,]\d+)?)\s*(?:ekor|ikan)\b/i);
+  const number=m?Number(m[1].replace(',','.')):null;
+  if(!pond)throw new Error('Nama kolam belum terbaca. Contoh: “catat kematian ikan Kolam 1 sebanyak 5 ekor”.');
+  if(!(number>0)||!Number.isInteger(number))throw new Error('Jumlah kematian harus bilangan bulat, misalnya 5 ekor.');
+  const record={id:uid(),pond:pond.id,tgl:today(),kg:0,mati:number,catatanMati:'Dicatat melalui perintah suara BMF-AI'};
+  S.feed.push(record);
+  try{await save()}catch(e){S.feed=S.feed.filter(x=>x.id!==record.id);throw new Error('Catatan kematian gagal disimpan: '+(e.message||'periksa koneksi'))}
+  if(tab==='pakan'||tab==='growth')render();
+  const c=cur(pond.id),dateLabel=new Date(record.tgl+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  return `Oke, catatan kematian ikan ${pond.nama} sudah tersimpan. Tanggal ${dateLabel}, jumlah kematian ${number} ekor. Populasi hidup yang tercatat setelah pembaruan menjadi ${f(c.pop)} ekor. Mohon pastikan angka kematian sesuai pengamatan di kolam.`;
+ }
+ function bmfIsSamplingCommand(text){
+  const q=bmfNormalizeWords(text);
+  return /^(catat|rekam|simpan|tambahkan|input|masukkan)\b/.test(q)&&/(sampling|bobot|abw)/.test(q);
+ }
+ async function bmfSaveSamplingFromSpeech(text){
+  if(ro)throw new Error('Akun sedang dalam mode hanya baca, jadi sampling tidak dapat disimpan.');
+  if(!currentUser)throw new Error('Silakan login terlebih dahulu.');
+  const q=String(text).toLowerCase().replace(/,/g,'.'),pond=bmfPondFromSpeech(q);
+  const weight=q.match(/(\d+(?:\.\d+)?)\s*(?:gram|gr|g)\b/i),population=q.match(/(\d+)\s*(?:ekor|populasi)\b/i);
+  if(!pond)throw new Error('Nama kolam belum terbaca. Sebutkan kolamnya, misalnya Kolam 1.');
+  if(!weight||!(Number(weight[1])>0))throw new Error('Bobot sampling belum terbaca. Sebutkan bobot dalam gram.');
+  const current=cur(pond.id);
+  const record={id:uid(),pond:pond.id,tgl:today(),abw:Number(weight[1]),pop:population?Number(population[1]):current.pop};
+  S.samp.push(record);
+  try{await save()}catch(e){S.samp=S.samp.filter(x=>x.id!==record.id);throw new Error('Sampling gagal disimpan: '+(e.message||'periksa koneksi'))}
+  if(tab==='growth'||tab==='pakan')render();
+  const dateLabel=new Date(record.tgl+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  const biomass=record.pop*record.abw/1000;
+  return `Oke, data sampling ${pond.nama} sudah berhasil disimpan. Tanggal ${dateLabel}, bobot rata-rata ${f(record.abw)} gram per ekor, populasi ${f(record.pop)} ekor, dengan estimasi biomassa ${f(biomass)} kilogram. ${population?'Populasi mengikuti angka yang kamu sebutkan.':'Populasi menggunakan data terakhir yang tercatat.'}`;
+ }
+ function bmfIsWaterLogCommand(text){
+  const q=bmfNormalizeWords(text);
+  return /^(catat|rekam|simpan|tambahkan|input|masukkan)\b/.test(q)&&/(parameter air|kualitas air|suhu|ph|amonia|nitrit|nitrat|flok|molase|garam|kapur|probiotik|antibiotik|tinggi air)/.test(q);
+ }
+ async function bmfSaveWaterFromSpeech(text){
+  if(ro)throw new Error('Akun sedang dalam mode hanya baca, jadi catatan air tidak dapat disimpan.');
+  if(!currentUser)throw new Error('Silakan login terlebih dahulu.');
+  const q=String(text).toLowerCase().replace(/,/g,'.'),pond=bmfPondFromSpeech(q);
+  if(!pond)throw new Error('Nama kolam belum terbaca. Sebutkan nama kolam sesuai daftar.');
+  const record={id:uid(),pond:pond.id,tgl:today()};
+  const fields=[['suhu',/suhu\s*(?:air)?\s*(?:adalah|:)?\s*(\d+(?:\.\d+)?)/i],['ph',/\bp\s*h\s*(?:air)?\s*(?:adalah|:)?\s*(\d+(?:\.\d+)?)/i],['nh3',/(?:amonia|ammonia)\s*(?:adalah|:)?\s*(\d+(?:\.\d+)?)/i],['no2',/(?:nitrit|nitrite)\s*(?:adalah|:)?\s*(\d+(?:\.\d+)?)/i],['flok',/flok\s*(?:adalah|:)?\s*(\d+(?:\.\d+)?)/i],['molase',/molase\s*(?:sebanyak|adalah|:)?\s*(\d+(?:\.\d+)?)\s*(?:gram|gr|g)?/i],['garam',/garam\s*(?:sebanyak|adalah|:)?\s*(\d+(?:\.\d+)?)\s*(?:gram|gr|g)?/i],['kapur',/kapur(?:\s*ca?co3)?\s*(?:sebanyak|adalah|:)?\s*(\d+(?:\.\d+)?)\s*(?:gram|gr|g)?/i],['tinggi',/tinggi\s*air\s*(?:adalah|:)?\s*(\d+(?:\.\d+)?)\s*(?:cm)?/i]];
+  let count=0;
+  for(const [key,re] of fields){const m=q.match(re);if(m){record[key]=Number(m[1]);count++}}
+  if(/warna\s*air\s*(?:adalah|:)?\s*([a-z ]+)/i.test(q)){record.warna=q.match(/warna\s*air\s*(?:adalah|:)?\s*([a-z ]+)/i)[1].trim();count++}
+  if(!count)throw new Error('Angka parameter/perawatan belum terbaca. Contoh: “catat parameter air Kolam 1 suhu 28 pH 7 amonia 0 nitrit 0,25 flok 25” atau “catat molase Kolam 1 350 gram”.');
+  S.water.push(record);
+  try{await save()}catch(e){S.water=S.water.filter(x=>x.id!==record.id);throw new Error('Catatan parameter air gagal disimpan: '+(e.message||'periksa koneksi'))}
+  if(tab==='air')render();
+  return `Catatan parameter/perawatan ${pond.nama} berhasil disimpan. `+fields.filter(([k])=>record[k]!==undefined).map(([k])=>`${k.toUpperCase()} ${f(record[k])}${['molase','garam','kapur'].includes(k)?' gram':['tinggi'].includes(k)?' cm':''}`).concat(record.warna?[`warna air ${record.warna}`]:[]).join(', ')+'.';
+ }
+ function bmfFriendlyInstruction(){
+  return `\\n\\nGAYA BMF-AI: Kamu asisten operasional Banten Muda Farm. Gunakan bahasa Indonesia yang hangat, santai, sopan, luwes, dan tidak monoton. Panggil pengguna ${bmfGreetingName()} secara wajar, jangan di setiap kalimat. Variasikan pembuka, hindari terus mengulang “Berdasarkan data”. Boleh gunakan frasa natural seperti “Siap, aku cek dulu ya”, “Oke, ini catatannya”, “Nah, dari data kolam...”. Jawab ringkas dan praktis. Sebut nama kolam, periode/tanggal, satuan, dan sumber catatan saat memberi angka. Jangan mengarang data atau mengklaim sensor real-time. Jika data tidak ada, jelaskan dengan ramah.`;
+ }
+ function bmfIsFeedLogCommand(text){
+  const q=bmfNormalizeWords(text);
+  return /^(catat|rekam|simpan|tambahkan|input|masukkan)\b/.test(q)&&/\bpakan\b/.test(q);
+ }
+ function bmfFeedQuestionAnswer(text){
+  const q=bmfNormalizeWords(text);
+  if(!/\bpakan\b/.test(q)||!/(berapa|total|jumlah|habis|terpakai|akumulasi)/.test(q))return null;
+  const pond=bmfPondFromSpeech(q);
+  if(!pond)return S.ponds.length?'Sebutkan nama kolamnya, misalnya “berapa total pakan Kolam 1”.':'Belum ada data kolam di akun ini.';
+  const rows=S.feed.filter(x=>String(x.pond)===String(pond.id));
+  const kg=rows.reduce((a,x)=>a+Number(x.kg||0),0);
+  const grams=kg*1000;
+  const recent=[...rows].sort((a,b)=>String(b.tgl||'').localeCompare(String(a.tgl||''))).slice(0,3);
+  if(!rows.length){
+   const orphan=S.feed.filter(x=>!S.ponds.some(p=>String(p.id)===String(x.pond)));
+   if(orphan.length)return `Belum ada catatan pakan yang terhubung langsung dengan ${pond.nama}. Saya menemukan ${orphan.length} catatan dengan kode kolam lama yang tidak cocok dengan daftar kolam aktif. Saya tidak akan memasukkannya ke total ${pond.nama} sebelum pemilik datanya dipastikan.`;
+   return `Belum ada catatan pakan yang terhubung dengan ${pond.nama}. Silakan catat pemberian pakan terlebih dahulu.`;
+  }
+  return `Berdasarkan ${rows.length} catatan yang tersimpan, total pakan ${pond.nama} adalah ${f(kg)} kg (${f(grams)} gram).`+(recent.length?` Catatan terbaru: ${recent.map(x=>`${x.tgl||'tanpa tanggal'} ${f(Number(x.kg||0)*1000)} gram`).join('; ')}.`:'');
+ }
+ async function bmfSaveFeedFromSpeech(text){
+  if(ro)throw new Error('Akun sedang dalam mode hanya baca, jadi catatan tidak dapat disimpan.');
+  if(!currentUser)throw new Error('Silakan login terlebih dahulu untuk menyimpan catatan.');
+  const pond=bmfPondFromSpeech(text),kg=bmfParseFeedAmount(text);
+  if(!pond)throw new Error('Nama kolam belum terbaca. Ucapkan nama kolam sesuai daftar, misalnya “catat pakan Kolam 1 200 gram”.');
+  if(!(kg>0))throw new Error('Jumlah pakan belum terbaca. Sebutkan angka dan satuannya, misalnya “200 gram” atau “0,2 kilogram”.');
+  const record={id:uid(),pond:pond.id,tgl:today(),kg,mati:0,catatanMati:''};
+  S.feed.push(record);
+  try{await save()}catch(e){S.feed=S.feed.filter(x=>x.id!==record.id);throw new Error('Catatan gagal disimpan ke Supabase: '+(e.message||'periksa koneksi'))}
+  if(tab==='pakan')render();
+  const c=cur(pond.id),biomassa=bio(c),fr=frGuide(c.abw),kebutuhanHarian=biomassa*fr/100;
+  const frekuensi=cal?.pond===pond.id&&Number(cal.freq)>0?Number(cal.freq):3;
+  const perPemberian=kebutuhanHarian/frekuensi;
+  const tanggalLengkap=new Date(record.tgl+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  const detailBiomassa=biomassa>0?`Biomassa terkini ${f(biomassa)} kilogram, populasi ${f(c.pop)} ekor, dan bobot rata-rata ${f(c.abw)} gram. `:'Data biomassa belum lengkap, sehingga rekomendasi FR belum dapat dihitung. ';
+  const detailFR=biomassa>0?`FR acuan ${f(fr)} persen menghasilkan estimasi kebutuhan pakan harian ${f(kebutuhanHarian*1000)} gram. Dengan asumsi ${frekuensi} kali pemberian per hari, estimasi per pemberian ${f(perPemberian*1000)} gram. `:'';
+  const selisih=biomassa>0?`Jumlah yang dicatat ${kg*1000>=kebutuhanHarian*1000?'sama dengan atau melebihi':'lebih rendah dari'} estimasi satu kali pemberian berdasarkan pembagian tersebut. `:'';
+  return `Oke, data pakan ${pond.nama} sudah berhasil disimpan. Rincian pencatatan: tanggal ${tanggalLengkap}; jumlah pakan ${f(kg*1000)} gram atau ${f(kg)} kilogram. ${detailBiomassa}${detailFR}${selisih}Catatan ini adalah jumlah pakan yang kamu laporkan, sedangkan FR merupakan estimasi berdasarkan data populasi dan bobot rata-rata terakhir.`;
+ }
  async function askAI(question){
-  if(busy){note('BMF-AI masih memproses pertanyaan sebelumnya. Coba sebentar lagi.');return}
-  busy=true;setStatus('BMF-AI sedang berpikir…',true);
+  if(busy){note('Sebentar ya, aku masih menyelesaikan permintaan sebelumnya.');return}
+  busy=true;setStatus('BMF-AI sedang memproses…',true);
   try{
-   const {data,error}=await sb.functions.invoke('bmf-ai-gemini',{body:{question,farmData:farmSnapshot(),history:history.slice(-10)}});
-   if(error)throw new Error(error.message||'Gagal menghubungi layanan Gemini');
-   if(data?.error)throw new Error(data.error);
-   const answer=(data?.answer||'Maaf, saya belum mendapatkan jawaban.').trim();
+   let answer='';
+   if(bmfIsFeedLogCommand(question))answer=await bmfSaveFeedFromSpeech(question);
+   else if(bmfIsMortalityCommand(question))answer=await bmfSaveMortalityFromSpeech(question);
+   else if(bmfIsSamplingCommand(question))answer=await bmfSaveSamplingFromSpeech(question);
+   else if(bmfIsWaterLogCommand(question))answer=await bmfSaveWaterFromSpeech(question);
+   else{
+    answer=bmfFeedQuestionAnswer(question)||'';
+    if(!answer){
+     const {data,error}=await sb.functions.invoke('bmf-ai-gemini',{body:{question:question+bmfFriendlyInstruction(),farmData:farmSnapshot(),history:history.slice(-10),userName:bmfGreetingName(),responseStyle:'Bahasa Indonesia hangat, santai, profesional, dan tidak monoton.'}});
+     if(error)throw new Error(error.message||'Gagal menghubungi layanan Gemini');
+     if(data?.error)throw new Error(data.error);
+     answer=(data?.answer||'Maaf, aku belum mendapatkan jawaban. Boleh coba tanyakan sekali lagi?').trim();
+    }
+   }
    history.push({role:'user',text:question},{role:'model',text:answer});history=history.slice(-12);
    addMsg('ai',answer);
-   if(voiceActive)speakAnswer(answer);else setStatus('Jawaban diterima · siap membantu');
+   if(voiceActive)speakAnswer(answer);else setStatus('Siap membantu · data tersinkron sesuai catatan');
   }catch(err){
-   console.error('BMF-AI Gemini:',err);
-   note('BMF-AI belum bisa menjawab: '+(err.message||'Terjadi kesalahan')+'. Periksa Edge Function bmf-ai-gemini dan Secret GEMINI_API_KEY.');
-   setStatus('Ada kendala · periksa koneksi');
+   console.error('BMF-AI:',err);
+   const message=err.message||'Terjadi kesalahan';
+   addMsg('ai','Waduh, belum berhasil ya. '+message);
+   if(voiceActive)speakAnswer('Waduh, belum berhasil ya. '+message);
+   setStatus('Ada kendala · periksa data atau koneksi');
   }finally{busy=false}
  }
  function startRecognition(){
@@ -5500,6 +5747,77 @@ document.getElementById('authGoogle').addEventListener('click',async function(){
 
 .bh .bh-ht span,.bh .bh-ht b,.bh .bh-notif li{background:none;box-shadow:none}
 .bh .bh-notif li{background:var(--bg)}
+
+
+/* Pemilih kolam: tampilan premium dan nyaman disentuh di layar ponsel */
+#v .pond-picker-card{
+  padding:18px 20px;
+  border:1px solid #d6e9de;
+  border-radius:22px;
+  background:linear-gradient(135deg,#ffffff 0%,#f7fcf8 100%);
+  box-shadow:0 8px 24px rgba(20,72,42,.07);
+}
+#v .pond-picker-heading{
+  display:flex;align-items:center;gap:12px;margin-bottom:13px;
+}
+#v .pond-picker-icon{
+  width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;
+  border-radius:14px;background:#e7f5ec;color:#16834a;font-size:21px;font-weight:800;
+}
+#v .pond-picker-heading b{display:block;color:#173b28;font-size:16px;line-height:1.3}
+#v .pond-picker-heading small{display:block;margin-top:3px;color:#718579;font-size:12px;line-height:1.4}
+#v .pond-picker-control{position:relative}
+#v .pond-picker-control .pond-picker-select{
+  display:block;width:100%;min-height:56px;margin:0;padding:0 48px 0 16px;
+  appearance:none;-webkit-appearance:none;
+  border:1.5px solid #cfe3d7;border-radius:15px;
+  background:#fff;color:#173b28;font-size:17px;font-weight:750;
+  box-shadow:0 2px 7px rgba(20,72,42,.04);
+}
+#v .pond-picker-control .pond-picker-select:focus{
+  outline:0;border-color:#16834a;box-shadow:0 0 0 4px rgba(22,131,74,.12);
+}
+#v .pond-picker-chevron{
+  position:absolute;right:17px;top:50%;transform:translateY(-58%);
+  color:#16834a;font-size:27px;line-height:1;pointer-events:none;font-weight:500;
+}
+#v .pond-picker-meta{
+  margin-top:10px;color:#718579;font-size:12px;line-height:1.5;
+}
+@media(max-width:650px){
+  #v .pond-picker-card{padding:17px 16px;border-radius:19px;margin-bottom:14px}
+  #v .pond-picker-heading{gap:11px;margin-bottom:12px}
+  #v .pond-picker-icon{width:40px;height:40px;flex-basis:40px;border-radius:13px;font-size:20px}
+  #v .pond-picker-heading b{font-size:16px}
+  #v .pond-picker-heading small{font-size:11px}
+  #v .pond-picker-control .pond-picker-select{
+    min-height:58px;padding-left:16px;padding-right:48px;
+    border-radius:14px;font-size:17px;
+  }
+  #v .pond-picker-chevron{right:16px;font-size:28px}
+}
+
+
+/* BMF visual refinement: elegant, professional, low-noise palette */
+.hero{background:linear-gradient(120deg,#205E43,#287A52 100%);box-shadow:0 4px 16px rgba(28,78,51,.10)}
+.tabs button{box-shadow:none}
+.tabs button.on{background:var(--pr);box-shadow:0 3px 9px rgba(40,122,82,.16)}
+button.p{background:var(--pr);box-shadow:0 3px 9px rgba(40,122,82,.15)}
+.hs button{box-shadow:none}
+.hs button.on{background:var(--pr);box-shadow:0 3px 9px rgba(40,122,82,.16)}
+.hpill{background:var(--pr)}
+.bt.f{background:var(--pr);box-shadow:0 3px 10px rgba(40,122,82,.16)}
+.pond-picker-card{background:#fff!important;box-shadow:0 4px 16px rgba(30,65,45,.045)!important}
+#v .pond-picker-card{background:#fff!important;border-color:var(--bd)!important}
+#v .pond-picker-icon{background:#EDF4EF!important;color:var(--pr)!important}
+#v .pond-picker-control .pond-picker-select{background:#fff!important;border-color:#DCE7DF!important;box-shadow:none!important}
+#v .pond-picker-control .pond-picker-select:focus{border-color:var(--pr)!important;box-shadow:0 0 0 3px rgba(40,122,82,.10)!important}
+#v .pond-picker-chevron{color:var(--pr)!important}
+.res,.stp{background:var(--pr2)}
+.card{box-shadow:0 3px 14px rgba(30,65,45,.035)}
+nav a.on{background:var(--pr2);color:var(--pr)}
+.hr,.hero2{background:linear-gradient(135deg,#EDF4EF 0%,var(--bg) 78%)}
+.hh{background:linear-gradient(120deg,#EDF4EF,var(--bg) 82%)}
 
 </style>
 
