@@ -4236,7 +4236,7 @@ init();
   <div class="bmv-head"><div class="bmv-avatar">🌱</div><div class="bmv-headcopy"><strong>SMART FARMING AI</strong><small>BANTEN MUDA FARM</small></div><button class="bmv-close" id="bmvClose" aria-label="Tutup">×</button></div>
   <div class="bmv-status"><span class="bmv-dot" id="bmvDot"></span><span id="bmvStatus">Siap membantu · Belum terhubung</span></div>
   <div id="bmvMessages"><div class="bmv-empty"><b>Halo, saya BMF-AI 👋</b>Tekan tombol mikrofon untuk mulai berbicara. BMF-AI mendengarkan dan menjawab langsung dengan suara. Anda juga bisa mengetik pertanyaan. Saya dapat membantu berdasarkan catatan Banten Muda Farm.</div></div>
-  <div class="bmv-controls"><button id="bmvTalk"><span>🎙️</span> Mulai percakapan suara</button><div class="bmv-subcontrols"><input id="bmvText" type="text" placeholder="Atau ketik pertanyaan di sini…" autocomplete="off"><button id="bmvSend">Kirim</button></div><div class="bmv-hint">Suara jawaban menggunakan mesin suara bawaan perangkat (tanpa ElevenLabs). Untuk percakapan suara, izinkan akses mikrofon dan gunakan browser yang mendukung pengenalan suara.</div></div>
+  <div class="bmv-controls"><button id="bmvTalk"><span>🎙️</span> Mulai percakapan suara</button><div class="bmv-subcontrols"><input id="bmvText" type="text" placeholder="Atau ketik pertanyaan di sini…" autocomplete="off"><button id="bmvSend">Kirim</button></div><div class="bmv-hint">Suara utama menggunakan audio AI dari Supabase. Jika audio Gemini belum tersedia, jawaban tetap tampil sebagai teks. Izinkan akses mikrofon untuk percakapan suara.</div></div>
  </section>
  <button id="bmfVoiceFab" aria-label="Buka BMF-AI" title="Ngobrol dengan BMF-AI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4m-4 0h8"/></svg></button>
 </div>
@@ -4247,7 +4247,7 @@ init();
  const panel=$v('bmfVoicePanel'),fab=$v('bmfVoiceFab'),talk=$v('bmvTalk'),status=$v('bmvStatus'),dot=$v('bmvDot'),msgs=$v('bmvMessages'),text=$v('bmvText'),send=$v('bmvSend');
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  let recognition=null,voiceActive=false,recognitionStarting=false,isSpeaking=false,busy=false,history=[],restartTimer=null,greetedThisOpen=false;
- let activeUtterance=null,playbackToken=0;
+ let activeUtterance=null,activeAudio=null,activeAudioUrl=null,playbackToken=0;
  const speechEngine=window.speechSynthesis||null;
  const setStatus=(s,live=false)=>{status.textContent=s;dot.classList.toggle('live',!!live)};
  function addMsg(who,txt){const empty=msgs.querySelector('.bmv-empty');if(empty)empty.remove();const d=document.createElement('div');d.className='bmv-msg '+who;d.textContent=txt;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
@@ -4259,23 +4259,16 @@ init();
   return (profileName||metaName||emailName||'Sahabat BMF').split(/\s+/)[0];
  }
  function bmfGreeting(){
-  const hour=new Date().getHours();
-  const salutation=hour>=4&&hour<11?'Selamat pagi':hour>=11&&hour<15?'Selamat siang':hour>=15&&hour<18?'Selamat sore':'Selamat malam';
-  const name=bmfGreetingName();
-  const greetings=[
-   `${salutation}, ${name}! 👋 Senang ketemu lagi. Mau cek kondisi kolam, hitung pakan, atau langsung catat kegiatan hari ini?`,
-   `${salutation}, ${name}! 🌿 BMF-AI siap bantu. Ada kabar terbaru dari kolam hari ini? Kita bisa cek data atau catat lewat suara.`,
-   `Halo ${name}, ${salutation}! 🐟 Yuk lanjut pantau Banten Muda Farm. Mau tanya data, minta hitungkan, atau simpan catatan baru?`
-  ];
-  return greetings[Math.floor(Math.random()*greetings.length)];
+  // Sapaan tetap agar audio yang dibuat sekali dapat dipakai ulang dari cache.
+  return 'Halo, Banten! Senang bertemu lagi. Mau cek data kolam, hitung pakan, atau mencatat kegiatan hari ini?';
  }
  function openPanel(){
   panel.classList.add('open');fab.style.display='none';
   if(!greetedThisOpen){
    const greeting=bmfGreeting();
    addMsg('ai',greeting);greetedThisOpen=true;
-   try{unlockAudio();playBrowserSpeech(greeting,true).catch(err=>console.warn('Sapaan suara BMF-AI:',err))}
-   catch(err){console.warn('Sapaan suara BMF-AI tidak dapat dimulai:',err)}
+   // Sapaan awal juga memakai Gemini Cloud TTS, sama seperti jawaban AI.
+   requestGreetingAudio(greeting).catch(err=>{console.warn('Sapaan Gemini BMF-AI:',err);setStatus('Sapaan tampil sebagai teks · audio Gemini belum tersedia')});
   }
  }
  function closePanel(){stopVoice(false);panel.classList.remove('open');fab.style.display='grid'}
@@ -4319,11 +4312,46 @@ init();
  if(speechEngine){
   speechEngine.addEventListener?.('voiceschanged',()=>speechEngine.getVoices());
  }
+ // Matikan SpeechRecognition selama AI mengeluarkan suara agar mikrofon
+ // tidak menangkap dan mengirim ulang ucapan AI sebagai pesan pengguna.
+ function pauseRecognitionForSpeech(){
+  clearTimeout(restartTimer);
+  clearTimeout(speechPauseTimer);
+  pendingFinalText='';
+  pendingInterimText='';
+  ignoreRecognitionResults=true;
+  recognitionStarting=false;
+  try{if(recognition)recognition.stop()}catch{}
+ }
+ function resumeRecognitionAfterSpeech(){
+  if(!voiceActive)return;
+  ignoreRecognitionResults=false;
+  clearTimeout(restartTimer);
+  restartTimer=setTimeout(()=>{
+   if(voiceActive&&!isSpeaking&&!busy)startRecognition();
+  },650);
+ }
  function stopSpeaking(){
   playbackToken++;
   isSpeaking=false;
   activeUtterance=null;
+  if(activeAudio){try{activeAudio.pause();activeAudio.src=''}catch{};activeAudio=null}
+  if(activeAudioUrl){try{URL.revokeObjectURL(activeAudioUrl)}catch{};activeAudioUrl=null}
+  ignoreRecognitionResults=false;
   try{speechEngine?.cancel()}catch{}
+  if(voiceActive)resumeRecognitionAfterSpeech();
+ }
+ function cleanTextForSpeech(value){
+  return String(value??'')
+   // Hapus emoji, simbol presentasi, dan karakter penggabung emoji.
+   .replace(/[\p{Extended_Pictographic}\uFE0E\uFE0F\u200D]/gu,' ')
+   .replace(/[\u{1F3FB}-\u{1F3FF}]/gu,' ')
+   // Hapus format Markdown yang tidak perlu dibacakan.
+   .replace(/^\s{0,3}[-*+]\s+/gm,'')
+   .replace(/[*_~`#>|]/g,' ')
+   .replace(/\[([^\]]+)\]\([^)]*\)/g,'$1')
+   .replace(/\s+/g,' ')
+   .trim();
  }
  function playBrowserSpeech(textToSpeak,forceSpeak=false){
   if((!voiceActive&&!forceSpeak)||!textToSpeak)return Promise.resolve(false);
@@ -4333,11 +4361,14 @@ init();
    return Promise.resolve(false);
   }
   const myToken=++playbackToken;
-  try{speechEngine.cancel()}catch{}
+  // Kunci mikrofon SEBELUM audio dimulai, bukan menunggu deteksi suara.
   isSpeaking=true;
-  setStatus('BMF-AI menyiapkan suara perangkat…',true);
+  if(voiceActive)pauseRecognitionForSpeech();
+  try{speechEngine.cancel()}catch{}
+  setStatus('BMF-AI menyiapkan audio Gemini…',true);
   return new Promise(resolve=>{
-   const utterance=new SpeechSynthesisUtterance(String(textToSpeak));
+   const cleanSpeechText=cleanTextForSpeech(textToSpeak);
+   const utterance=new SpeechSynthesisUtterance(cleanSpeechText);
    utterance.lang='id-ID';
    utterance.rate=0.96;
    utterance.pitch=1.0;
@@ -4354,19 +4385,17 @@ init();
      isSpeaking=false;
      if(voiceActive){
       setStatus('Mendengarkan · silakan bicara',true);
-      clearTimeout(restartTimer);
-      restartTimer=setTimeout(startRecognition,300);
+      resumeRecognitionAfterSpeech();
      }else if(forceSpeak){
       setStatus('Sapaan suara selesai · siap membantu');
      }
     }
     resolve(success);
    };
+   if(!cleanSpeechText){finish(false);return}
    utterance.onstart=()=>{
     if(myToken!==playbackToken)return;
-    setStatus('BMF-AI sedang berbicara · Anda bisa menyela',true);
-    // Saat percakapan aktif, mikrofon kembali mendengar agar pengguna bisa menyela.
-    if(voiceActive)startRecognition();
+    setStatus('BMF-AI sedang berbicara · mikrofon dijeda agar tidak menangkap suara AI',true);
    };
    utterance.onend=()=>finish(true);
    utterance.onerror=e=>{
@@ -4392,7 +4421,92 @@ init();
    }
   });
  }
- function speakAnswer(answer){return playBrowserSpeech(answer)}
+ function playCloudSpeech(base64,mimeType='audio/wav',forceSpeak=false){
+  if((!voiceActive&&!forceSpeak)||!base64)return Promise.resolve(false);
+  const myToken=++playbackToken;
+  isSpeaking=true;
+  pauseRecognitionForSpeech();
+  try{speechEngine?.cancel()}catch{}
+  setStatus(forceSpeak?'Memutar sapaan AI…':'BMF-AI menyiapkan suara AI…',true);
+  return new Promise(resolve=>{
+   let settled=false;
+   const finish=success=>{
+    if(settled)return;settled=true;
+    if(myToken===playbackToken){
+     isSpeaking=false;activeAudio=null;
+     if(activeAudioUrl){try{URL.revokeObjectURL(activeAudioUrl)}catch{};activeAudioUrl=null}
+     if(voiceActive){setStatus('Mendengarkan · silakan bicara',true);resumeRecognitionAfterSpeech()}
+     else if(forceSpeak){setStatus(success?'Sapaan suara AI selesai · siap membantu':'Audio sapaan gagal diputar')}
+    }
+    resolve(success);
+   };
+   try{
+    const binary=atob(base64),bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    const blob=new Blob([bytes],{type:mimeType||'audio/wav'});
+    activeAudioUrl=URL.createObjectURL(blob);
+    const audio=new Audio(activeAudioUrl);activeAudio=audio;
+    audio.onplaying=()=>{if(myToken===playbackToken)setStatus('BMF-AI sedang berbicara · mikrofon dijeda',true)};
+    audio.onended=()=>finish(true);
+    audio.onerror=()=>finish(false);
+    const started=audio.play();
+    if(started&&typeof started.then==='function')started.catch(()=>finish(false));
+   }catch(error){console.warn('Cloud TTS playback failed:',error);finish(false)}
+  });
+ }
+ async function requestGreetingAudio(greeting){
+  const speechText=cleanTextForSpeech(greeting);
+  if(!speechText)return false;
+  // Cache versi baru khusus suara Aoede agar audio sapaan lama (Kore/voice sebelumnya)
+  // tidak dipakai lagi. Sapaan dan jawaban kini memakai konfigurasi suara yang sama.
+  const cacheKey='bmf_greeting_audio_v4_aoede_gemini25';
+  try{
+   const cached=localStorage.getItem(cacheKey);
+   if(cached){
+    const item=JSON.parse(cached);
+    // Jangan hapus cache saat autoplay ditolak browser. Audio akan diputar
+    // dari klik pengguna pada tombol Mulai percakapan suara.
+    if(item?.audio_base64){
+     const played=await playCloudSpeech(item.audio_base64,item.audio_mime_type||'audio/wav',true);
+     if(played)return true;
+     setStatus('Sapaan siap · tekan Mulai percakapan suara untuk memutarnya');
+     return false;
+    }
+   }
+  }catch(err){console.warn('Cache sapaan tidak dapat dibaca:',err)}
+  setStatus('Membuat audio sapaan pertama kali…',true);
+  const {data,error}=await sb.functions.invoke('bmf-ai-gemini',{body:{speechText}});
+  if(error)throw new Error(error.message||'Gagal meminta audio sapaan dari Supabase');
+  if(data?.error)throw new Error(data.error);
+  if(!data?.audio_base64){
+   console.warn('Audio sapaan tidak diterima:',data?.audio_error||'audio_base64 kosong');
+   setStatus('Audio sapaan Gemini belum tersedia · teks tetap ditampilkan');
+   return false;
+  }
+  try{
+   localStorage.setItem(cacheKey,JSON.stringify({audio_base64:data.audio_base64,audio_mime_type:data.audio_mime_type||'audio/wav'}));
+  }catch(err){console.warn('Cache sapaan tidak dapat disimpan:',err)}
+  // Audio hasil fetch pertama kali tidak dipaksa autoplay: browser sering
+  // memblokir play() setelah proses jaringan selesai. Putar saat tombol suara diklik.
+  setStatus('Sapaan siap · tekan Mulai percakapan suara untuk memutarnya');
+  return true;
+ }
+ async function speakAnswer(answer,audioBase64=null,audioMimeType='audio/wav'){
+  // Mode cloud-only: jangan diam-diam beralih ke suara bawaan laptop/ponsel.
+  const cleanAnswer=cleanTextForSpeech(answer);
+  if(!voiceActive || !cleanAnswer) return false;
+  if(!audioBase64){
+   note('Audio Gemini belum diterima dari Supabase. Jawaban tetap tampil sebagai teks; suara perangkat tidak digunakan.');
+   setStatus('Menunggu audio Gemini dari Supabase');
+   return false;
+  }
+  const played=await playCloudSpeech(audioBase64,audioMimeType);
+  if(!played){
+   note('Audio Gemini diterima tetapi gagal diputar. Periksa format audio dan log Edge Function.');
+   setStatus('Audio Gemini gagal diputar');
+  }
+  return played;
+ }
  function bmfNormalizeWords(v){
   return String(v??'').toLowerCase().replace(/[.,!?;:]/g,' ').replace(/\bsatu\b/g,'1').replace(/\bdua\b/g,'2').replace(/\btiga\b/g,'3').replace(/\bempat\b/g,'4').replace(/\blima\b/g,'5').replace(/\benam\b/g,'6').replace(/\btujuh\b/g,'7').replace(/\bdelapan\b/g,'8').replace(/\bsembilan\b/g,'9').replace(/\s+/g,' ').trim();
  }
@@ -4531,11 +4645,19 @@ init();
   const selisih=biomassa>0?`Jumlah yang dicatat ${kg*1000>=kebutuhanHarian*1000?'sama dengan atau melebihi':'lebih rendah dari'} estimasi satu kali pemberian berdasarkan pembagian tersebut. `:'';
   return `Oke, data pakan ${pond.nama} sudah berhasil disimpan. Rincian pencatatan: tanggal ${tanggalLengkap}; jumlah pakan ${f(kg*1000)} gram atau ${f(kg)} kilogram. ${detailBiomassa}${detailFR}${selisih}Catatan ini adalah jumlah pakan yang kamu laporkan, sedangkan FR merupakan estimasi berdasarkan data populasi dan bobot rata-rata terakhir.`;
  }
+ async function bmfGetCloudSpeech(textToSpeak){
+  const clean=String(textToSpeak||'').trim();
+  if(!clean)return {audioBase64:null,audioMimeType:'audio/wav'};
+  const {data,error}=await sb.functions.invoke('bmf-ai-gemini',{body:{speechText:clean}});
+  if(error)throw new Error(error.message||'Gagal menyiapkan audio konfirmasi');
+  if(data?.error)throw new Error(data.error);
+  return {audioBase64:typeof data?.audio_base64==='string'?data.audio_base64:null,audioMimeType:data?.audio_mime_type||'audio/wav'};
+ }
  async function askAI(question){
   if(busy){note('Sebentar ya, aku masih menyelesaikan permintaan sebelumnya.');return}
   busy=true;setStatus('BMF-AI sedang memproses…',true);
   try{
-   let answer='';
+   let answer='',audioBase64=null,audioMimeType='audio/wav';
    if(bmfIsFeedLogCommand(question))answer=await bmfSaveFeedFromSpeech(question);
    else if(bmfIsMortalityCommand(question))answer=await bmfSaveMortalityFromSpeech(question);
    else if(bmfIsSamplingCommand(question))answer=await bmfSaveSamplingFromSpeech(question);
@@ -4543,29 +4665,49 @@ init();
    else{
     answer=bmfFeedQuestionAnswer(question)||'';
     if(!answer){
-     const {data,error}=await sb.functions.invoke('bmf-ai-gemini',{body:{question:question+bmfFriendlyInstruction(),farmData:farmSnapshot(),history:history.slice(-10),userName:bmfGreetingName(),responseStyle:'Bahasa Indonesia hangat, santai, profesional, dan tidak monoton.'}});
+     const {data,error}=await sb.functions.invoke('bmf-ai-gemini',{body:{question:question,farmData:farmSnapshot(),history:history.slice(-2)}});
      if(error)throw new Error(error.message||'Gagal menghubungi layanan Gemini');
      if(data?.error)throw new Error(data.error);
      answer=(data?.answer||'Maaf, aku belum mendapatkan jawaban. Boleh coba tanyakan sekali lagi?').trim();
+     // Teks diterima lebih dulu; audio diminta setelah jawaban tampil.
+     audioBase64=null;
+     audioMimeType='audio/wav';
     }
    }
    history.push({role:'user',text:question},{role:'model',text:answer});history=history.slice(-12);
    addMsg('ai',answer);
-   if(voiceActive)speakAnswer(answer);else setStatus('Siap membantu · data tersinkron sesuai catatan');
+   if(voiceActive){
+    // Jawaban teks langsung terlihat. Sambil audio dibuat, tampilkan status
+    // agar tidak terasa aplikasi membeku. Tetap gunakan Gemini TTS, bukan suara laptop.
+    setStatus('Jawaban siap · menyiapkan suara perempuan…',true);
+    try{
+     const cloud=await bmfGetCloudSpeech(answer);
+     audioBase64=cloud.audioBase64;audioMimeType=cloud.audioMimeType;
+     await speakAnswer(answer,audioBase64,audioMimeType);
+    }catch(ttsError){
+     console.warn('BMF-AI response TTS:',ttsError);
+     note('Jawaban sudah tersimpan di chat, tetapi suara Gemini belum siap. Coba lagi sebentar.');
+     setStatus('Teks siap · audio Gemini belum tersedia');
+    }
+   }else setStatus('Siap membantu · data tersinkron sesuai catatan');
   }catch(err){
    console.error('BMF-AI:',err);
    const message=err.message||'Terjadi kesalahan';
-   addMsg('ai','Waduh, belum berhasil ya. '+message);
-   if(voiceActive)speakAnswer('Waduh, belum berhasil ya. '+message);
+   const errorSpeech='Waduh, belum berhasil ya. '+message;
+   addMsg('ai',errorSpeech);
+   if(voiceActive){
+    try{const cloud=await bmfGetCloudSpeech(errorSpeech);speakAnswer(errorSpeech,cloud.audioBase64,cloud.audioMimeType)}
+    catch(ttsError){console.warn('BMF-AI error TTS:',ttsError);speakAnswer(errorSpeech)}
+   }
    setStatus('Ada kendala · periksa data atau koneksi');
   }finally{busy=false}
  }
  function startRecognition(){
-  if(!voiceActive||!recognition||recognitionStarting||isSpeaking&&recognitionStarting)return;
+  if(!voiceActive||!recognition||recognitionStarting||isSpeaking||ignoreRecognitionResults)return;
   try{recognitionStarting=true;recognition.start()}
   catch(e){recognitionStarting=false;if(e.name!=='InvalidStateError')console.warn('BMF-AI microphone:',e)}
  }
- let speechPauseTimer=null,pendingFinalText='',pendingInterimText='',lastSubmittedSpeech='';
+ let speechPauseTimer=null,pendingFinalText='',pendingInterimText='',lastSubmittedSpeech='',ignoreRecognitionResults=false;
  function submitRecognizedSpeech(){
   clearTimeout(speechPauseTimer);
   const question=(pendingFinalText+' '+pendingInterimText).replace(/\s+/g,' ').trim();
@@ -4580,10 +4722,12 @@ init();
   recognition=new SR();recognition.lang='id-ID';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
   recognition.onstart=()=>{recognitionStarting=false;if(voiceActive&&!isSpeaking)setStatus('Mendengarkan · silakan bicara',true)};
   recognition.onspeechstart=()=>{
+   if(ignoreRecognitionResults||isSpeaking)return;
    clearTimeout(speechPauseTimer);
-   if(isSpeaking){stopSpeaking();setStatus('BMF-AI berhenti · mendengarkan Anda',true)}
   };
   recognition.onresult=e=>{
+   // Abaikan event yang terlambat datang saat sesi mikrofon sedang dihentikan.
+   if(ignoreRecognitionResults||isSpeaking)return;
    const latest=e.results[e.results.length-1];
    if(!latest||!latest[0])return;
    const transcript=(latest[0].transcript||'').trim();
@@ -4603,9 +4747,14 @@ init();
   };
   recognition.onend=()=>{
    recognitionStarting=false;
-   // Jika browser menutup sesi setelah ucapan, jangan buang kalimat yang sudah tertangkap.
+   // Jangan kirim buffer saat sesi sengaja dihentikan untuk pemutaran suara AI.
+   if(ignoreRecognitionResults||isSpeaking){
+    pendingFinalText='';pendingInterimText='';clearTimeout(speechPauseTimer);
+    return;
+   }
+   // Jika browser menutup sesi setelah ucapan pengguna, proses hasilnya.
    if(pendingFinalText||pendingInterimText){clearTimeout(speechPauseTimer);speechPauseTimer=setTimeout(submitRecognizedSpeech,250)}
-   if(voiceActive&&!isSpeaking){clearTimeout(restartTimer);restartTimer=setTimeout(startRecognition,400)}
+   if(voiceActive){clearTimeout(restartTimer);restartTimer=setTimeout(startRecognition,400)}
   };
   return true;
  }
@@ -4615,6 +4764,7 @@ init();
   if(!setupRecognition())return;
   try{unlockAudio()}catch(e){note(e.message);return}
   voiceActive=true;talk.classList.add('stop');talk.innerHTML='■ Akhiri percakapan suara';
+  // Tombol mikrofon hanya memulai pengenalan suara; jangan putar ulang sapaan.
   setStatus('Meminta izin mikrofon…',true);
   startRecognition();
  }
