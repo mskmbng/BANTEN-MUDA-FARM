@@ -4236,7 +4236,7 @@ init();
   <div class="bmv-head"><div class="bmv-avatar">🌱</div><div class="bmv-headcopy"><strong>SMART FARMING AI</strong><small>BANTEN MUDA FARM</small></div><button class="bmv-close" id="bmvClose" aria-label="Tutup">×</button></div>
   <div class="bmv-status"><span class="bmv-dot" id="bmvDot"></span><span id="bmvStatus">Siap membantu · Belum terhubung</span></div>
   <div id="bmvMessages"><div class="bmv-empty"><b>Halo, saya BMF-AI 👋</b>Tekan tombol mikrofon untuk mulai berbicara. BMF-AI mendengarkan dan menjawab langsung dengan suara. Anda juga bisa mengetik pertanyaan. Saya dapat membantu berdasarkan catatan Banten Muda Farm.</div></div>
-  <div class="bmv-controls"><button id="bmvTalk"><span>🎙️</span> Mulai percakapan suara</button><div class="bmv-subcontrols"><input id="bmvText" type="text" placeholder="Atau ketik pertanyaan di sini…" autocomplete="off"><button id="bmvSend">Kirim</button></div><div class="bmv-hint">Gunakan Chrome atau Edge dan izinkan akses mikrofon. Suara jawaban natural diproses melalui ElevenLabs.</div></div>
+  <div class="bmv-controls"><button id="bmvTalk"><span>🎙️</span> Mulai percakapan suara</button><div class="bmv-subcontrols"><input id="bmvText" type="text" placeholder="Atau ketik pertanyaan di sini…" autocomplete="off"><button id="bmvSend">Kirim</button></div><div class="bmv-hint">Suara jawaban menggunakan mesin suara bawaan perangkat (tanpa ElevenLabs). Untuk percakapan suara, izinkan akses mikrofon dan gunakan browser yang mendukung pengenalan suara.</div></div>
  </section>
  <button id="bmfVoiceFab" aria-label="Buka BMF-AI" title="Ngobrol dengan BMF-AI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4m-4 0h8"/></svg></button>
 </div>
@@ -4247,7 +4247,8 @@ init();
  const panel=$v('bmfVoicePanel'),fab=$v('bmfVoiceFab'),talk=$v('bmvTalk'),status=$v('bmvStatus'),dot=$v('bmvDot'),msgs=$v('bmvMessages'),text=$v('bmvText'),send=$v('bmvSend');
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  let recognition=null,voiceActive=false,recognitionStarting=false,isSpeaking=false,busy=false,history=[],restartTimer=null,greetedThisOpen=false;
- let audioContext=null,activeSource=null,playbackToken=0;
+ let activeUtterance=null,playbackToken=0;
+ const speechEngine=window.speechSynthesis||null;
  const setStatus=(s,live=false)=>{status.textContent=s;dot.classList.toggle('live',!!live)};
  function addMsg(who,txt){const empty=msgs.querySelector('.bmv-empty');if(empty)empty.remove();const d=document.createElement('div');d.className='bmv-msg '+who;d.textContent=txt;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
  function note(txt){addMsg('note',txt)}
@@ -4273,7 +4274,7 @@ init();
   if(!greetedThisOpen){
    const greeting=bmfGreeting();
    addMsg('ai',greeting);greetedThisOpen=true;
-   try{unlockAudio();playElevenLabs(greeting,true).catch(err=>console.warn('Sapaan suara BMF-AI:',err))}
+   try{unlockAudio();playBrowserSpeech(greeting,true).catch(err=>console.warn('Sapaan suara BMF-AI:',err))}
    catch(err){console.warn('Sapaan suara BMF-AI tidak dapat dimulai:',err)}
   }
  }
@@ -4298,86 +4299,100 @@ init();
   return {waktu_snapshot:new Date().toLocaleString('id-ID'),profil_pengguna:d.profile||{},kolam:ponds,ringkasan_kondisi_per_kolam:latestByPond,sampling_ikan:samples,riwayat_pakan:enrichedFeeds,ringkasan_pakan_per_kolam:feedTotals,penjualan:sales.map(x=>({...x,kolam_nama:pondName(x.pond)})),pemeriksaan_air:waters.map(x=>({...x,kolam_nama:pondName(x.pond)})),pencatatan_hidroponik:copy(d.hidro),peternakan:d.ternak||{},pengaturan:d.cfg||{},instruksi_data:'Jawab berdasarkan data tersedia. Gunakan nama kolam. Total pakan adalah jumlah kg pada catatan kolam. Populasi hidup terkini dihitung dari sampling terakhir dikurangi kematian setelah tanggal sampling. Parameter air terakhir mengikuti tanggal terbaru. Jika data tidak ada atau kolam tidak cocok, katakan jujur dan jangan mengarang. Bedakan catatan historis dari kondisi sensor real-time.'};
  }catch(e){return {catatan:'Data usaha belum dapat dibaca dari halaman ini.'}}}
 
- // AudioContext dibuka langsung dari sentuhan pengguna. Ini menghindari
- // penolakan autoplay yang sering terjadi pada Safari/iOS dan browser tertanam.
+ // Web Speech API memakai suara yang tersedia di perangkat/browser.
+ // Tidak memerlukan ElevenLabs, API key, kuota TTS, atau Edge Function khusus suara.
  function unlockAudio(){
-  const Ctx=window.AudioContext||window.webkitAudioContext;
-  if(!Ctx)throw new Error('Browser tidak mendukung Web Audio. Buka website melalui Safari atau Chrome terbaru.');
-  if(!audioContext)audioContext=new Ctx();
-  if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
-  return audioContext;
+  if(!speechEngine||!('SpeechSynthesisUtterance' in window)){
+   throw new Error('Browser ini belum mendukung suara otomatis. Coba perbarui Safari, Chrome, atau Edge.');
+  }
+  // Memuat daftar suara lokal yang tersedia; sebagian browser mengisinya secara asinkron.
+  speechEngine.getVoices();
+  return true;
+ }
+ function getIndonesianVoice(){
+  if(!speechEngine)return null;
+  const voices=speechEngine.getVoices()||[];
+  return voices.find(v=>(v.lang||'').toLowerCase()==='id-id')
+      ||voices.find(v=>(v.lang||'').toLowerCase().startsWith('id'))
+      ||null;
+ }
+ if(speechEngine){
+  speechEngine.addEventListener?.('voiceschanged',()=>speechEngine.getVoices());
  }
  function stopSpeaking(){
   playbackToken++;
   isSpeaking=false;
-  try{if(activeSource){activeSource.onended=null;activeSource.stop(0);activeSource.disconnect();activeSource=null}}catch{}
+  activeUtterance=null;
+  try{speechEngine?.cancel()}catch{}
  }
- const ELEVENLABS_VOICE_ID='cgSgspJ2msm6clMCkdW9';
- async function playElevenLabs(textToSpeak,forceSpeak=false){
-  if((!voiceActive&&!forceSpeak)||!textToSpeak)return false;
-  const token=++playbackToken;
-  stopSpeaking();
-  const myToken=playbackToken;
+ function playBrowserSpeech(textToSpeak,forceSpeak=false){
+  if((!voiceActive&&!forceSpeak)||!textToSpeak)return Promise.resolve(false);
+  if(!speechEngine||!('SpeechSynthesisUtterance' in window)){
+   const message='Browser ini tidak mendukung suara otomatis. Coba Safari, Chrome, atau Edge versi terbaru.';
+   if(forceSpeak)note(message);
+   return Promise.resolve(false);
+  }
+  const myToken=++playbackToken;
+  try{speechEngine.cancel()}catch{}
   isSpeaking=true;
-  setStatus('BMF-AI menyiapkan suara…',true);
-  try{
-   if(typeof sb==='undefined'||!sb?.auth)throw new Error('Koneksi Supabase belum siap. Muat ulang halaman dan coba lagi.');
-   const ctx=unlockAudio();
-   if(ctx.state==='suspended')await ctx.resume();
-   const {data:sessionData,error:sessionError}=await sb.auth.getSession();
-   if(sessionError)throw new Error('Gagal membaca sesi login Supabase: '+sessionError.message);
-   const accessToken=sessionData?.session?.access_token;
-   if(!accessToken)throw new Error('Sesi login tidak ditemukan. Silakan keluar lalu masuk kembali ke Banten Muda Farm.');
-   const response=await fetch(SUPABASE_URL+'/functions/v1/bmf-ai-voice',{
-    method:'POST',
-    headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+accessToken,'Accept':'audio/mpeg'},
-    body:JSON.stringify({text:textToSpeak})
-   });
-   if(!response.ok){
-    const rawError=await response.text();let detail=rawError;
-    try{const parsed=JSON.parse(rawError);detail=parsed.error||parsed.message||rawError}catch{}
-    throw new Error('Layanan suara gagal (HTTP '+response.status+'): '+detail);
-   }
-   const contentType=(response.headers.get('content-type')||'').toLowerCase();
-   if(!contentType.includes('audio/')){
-    const raw=await response.text();let detail=raw;
-    try{const parsed=JSON.parse(raw);detail=parsed.error||parsed.message||raw}catch{}
-    throw new Error('Supabase tidak mengirim audio (Content-Type: '+(contentType||'tidak diketahui')+'). '+detail);
-   }
-   const bytes=await response.arrayBuffer();
-   if(!bytes.byteLength)throw new Error('File audio kosong. Periksa Secret ELEVENLABS_API_KEY dan log Edge Function.');
-   if((!voiceActive&&!forceSpeak)||myToken!==playbackToken)return false;
-   const decoded=await ctx.decodeAudioData(bytes.slice(0));
-   if((!voiceActive&&!forceSpeak)||myToken!==playbackToken)return false;
-   const source=ctx.createBufferSource();
-   source.buffer=decoded;source.connect(ctx.destination);activeSource=source;
-   source.onended=()=>{
-    if(activeSource===source){activeSource=null;try{source.disconnect()}catch{}}
+  setStatus('BMF-AI menyiapkan suara perangkat…',true);
+  return new Promise(resolve=>{
+   const utterance=new SpeechSynthesisUtterance(String(textToSpeak));
+   utterance.lang='id-ID';
+   utterance.rate=0.96;
+   utterance.pitch=1.0;
+   utterance.volume=1;
+   const selectedVoice=getIndonesianVoice();
+   if(selectedVoice)utterance.voice=selectedVoice;
+   activeUtterance=utterance;
+   let settled=false;
+   const finish=(success)=>{
+    if(settled)return;
+    settled=true;
     if(myToken===playbackToken){
+     activeUtterance=null;
      isSpeaking=false;
      if(voiceActive){
       setStatus('Mendengarkan · silakan bicara',true);
-      clearTimeout(restartTimer);restartTimer=setTimeout(startRecognition,250);
+      clearTimeout(restartTimer);
+      restartTimer=setTimeout(startRecognition,300);
      }else if(forceSpeak){
       setStatus('Sapaan suara selesai · siap membantu');
      }
     }
+    resolve(success);
    };
-   setStatus('BMF-AI sedang berbicara · Anda bisa menyela',true);
-   // Tetap aktifkan pengenalan suara selama AI berbicara agar pengguna dapat menyela.
-   if(voiceActive)startRecognition();
-   source.start(0);
-   return true;
-  }catch(e){
-   if(myToken!==playbackToken)return false;
-   console.error('BMF-AI ElevenLabs:',e);
-   stopSpeaking();
-   if(voiceActive){setStatus('Suara bermasalah · periksa layanan');clearTimeout(restartTimer);restartTimer=setTimeout(startRecognition,700)}
-   note('BMF-AI belum bisa mengeluarkan suara: '+(e.message||'Terjadi kesalahan')+'. Pastikan Edge Function bmf-ai-voice aktif dan Secret ELEVENLABS_API_KEY tersedia di Supabase.');
-   return false;
-  }
+   utterance.onstart=()=>{
+    if(myToken!==playbackToken)return;
+    setStatus('BMF-AI sedang berbicara · Anda bisa menyela',true);
+    // Saat percakapan aktif, mikrofon kembali mendengar agar pengguna bisa menyela.
+    if(voiceActive)startRecognition();
+   };
+   utterance.onend=()=>finish(true);
+   utterance.onerror=e=>{
+    if(myToken!==playbackToken){finish(false);return}
+    const benign=['canceled','interrupted'].includes(e.error);
+    if(!benign){
+     console.warn('BMF-AI SpeechSynthesis:',e.error||e);
+     note('Suara perangkat mengalami kendala. Kamu tetap bisa membaca jawaban atau mengetik pertanyaan.');
+    }
+    finish(false);
+   };
+   try{
+    speechEngine.speak(utterance);
+    // Fallback ringan untuk browser yang baru memuat daftar suara setelah halaman aktif.
+    if(speechEngine.paused)speechEngine.resume();
+   }catch(error){
+    if(myToken===playbackToken){
+     isSpeaking=false;activeUtterance=null;
+     if(voiceActive){setStatus('Mendengarkan · silakan bicara',true)}
+    }
+    note('Suara perangkat tidak dapat dijalankan: '+(error.message||'coba muat ulang halaman'));
+    resolve(false);
+   }
+  });
  }
- function speakAnswer(answer){return playElevenLabs(answer)}
+ function speakAnswer(answer){return playBrowserSpeech(answer)}
  function bmfNormalizeWords(v){
   return String(v??'').toLowerCase().replace(/[.,!?;:]/g,' ').replace(/\bsatu\b/g,'1').replace(/\bdua\b/g,'2').replace(/\btiga\b/g,'3').replace(/\bempat\b/g,'4').replace(/\blima\b/g,'5').replace(/\benam\b/g,'6').replace(/\btujuh\b/g,'7').replace(/\bdelapan\b/g,'8').replace(/\bsembilan\b/g,'9').replace(/\s+/g,' ').trim();
  }
