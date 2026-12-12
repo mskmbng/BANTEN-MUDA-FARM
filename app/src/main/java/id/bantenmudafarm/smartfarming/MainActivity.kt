@@ -48,18 +48,35 @@ class MainActivity : AppCompatActivity() {
                 webView.evaluateJavascript(
                     """
                     window.onAndroidFcmToken = async function(token) {
-                      try {
-                        if (typeof sb === 'undefined' || !sb.auth) return;
-                        const { data: { user }, error } = await sb.auth.getUser();
-                        if (error || !user) return;
-                        const { error: saveError } = await sb.from('device_push_tokens').upsert({
-                          user_id: user.id,
-                          token: token,
-                          platform: 'android',
-                          updated_at: new Date().toISOString()
-                        }, { onConflict: 'user_id,token' });
-                        if (saveError) console.warn('FCM token sync failed:', saveError.message);
-                      } catch (e) { console.warn('FCM token sync error:', e); }
+                      window.__bmfAndroidFcmToken = token;
+                      if (typeof sb === 'undefined' || !sb.auth) return;
+                      const syncToken = async (session) => {
+                        try {
+                          let activeSession = session;
+                          if (!activeSession?.user) {
+                            const { data, error } = await sb.auth.getSession();
+                            if (error) throw error;
+                            activeSession = data.session;
+                          }
+                          if (!activeSession?.user) return;
+                          const { error: saveError } = await sb.from('device_push_tokens').upsert({
+                            user_id: activeSession.user.id,
+                            token: window.__bmfAndroidFcmToken,
+                            platform: 'android',
+                            updated_at: new Date().toISOString()
+                          }, { onConflict: 'user_id,token' });
+                          if (saveError) console.warn('FCM token sync failed:', saveError.message);
+                        } catch (e) { console.warn('FCM token sync error:', e); }
+                      };
+                      await syncToken();
+                      if (!window.__bmfAndroidAuthListenerInstalled) {
+                        window.__bmfAndroidAuthListenerInstalled = true;
+                        sb.auth.onAuthStateChange((event, session) => {
+                          if (session?.user && window.__bmfAndroidFcmToken) {
+                            setTimeout(() => syncToken(session), 0);
+                          }
+                        });
+                      }
                     };
                     if (window.AndroidNotification) AndroidNotification.getFcmToken('onAndroidFcmToken');
                     """.trimIndent(),
