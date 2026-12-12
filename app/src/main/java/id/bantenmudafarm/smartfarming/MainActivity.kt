@@ -17,6 +17,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.google.firebase.messaging.FirebaseMessaging
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
@@ -40,7 +41,7 @@ class MainActivity : AppCompatActivity() {
         webView.settings.javaScriptCanOpenWindowsAutomatically = true
         webView.webChromeClient = WebChromeClient()
         webView.webViewClient = WebViewClient()
-        webView.addJavascriptInterface(AndroidNotificationBridge(this), "AndroidNotification")
+        webView.addJavascriptInterface(AndroidNotificationBridge(this, webView), "AndroidNotification")
 
         if (savedInstanceState == null) {
             webView.loadUrl("file:///android_asset/index.html")
@@ -75,7 +76,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    class AndroidNotificationBridge(private val context: Context) {
+    class AndroidNotificationBridge(private val context: Context, private val webView: WebView) {
+        @JavascriptInterface
+        fun getFcmToken(callbackName: String) {
+            if (!callbackName.matches(Regex("[A-Za-z_$][A-Za-z0-9_$]*"))) return
+            FirebaseMessaging.getInstance().token
+                .addOnSuccessListener { token ->
+                    val safeToken = org.json.JSONObject.quote(token)
+                    webView.post { webView.evaluateJavascript("$callbackName($safeToken)", null) }
+                }
+        }
         @JavascriptInterface
         fun show(title: String?, message: String?) {
             val safeTitle = title?.take(80)?.ifBlank { "Smart Farming" } ?: "Smart Farming"
