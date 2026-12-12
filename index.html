@@ -4934,7 +4934,24 @@ init();
    try{
     const binary=atob(base64),bytes=new Uint8Array(binary.length);
     for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-    const blob=new Blob([bytes],{type:mimeType||'audio/wav'});
+    // Gemini dapat mengirim PCM mentah, bukan kontainer WAV. Bungkus PCM
+    // menjadi WAV PCM 16-bit agar dapat diputar lintas browser dan WebView.
+    const declaredMime=String(mimeType||'audio/wav').toLowerCase();
+    const hasWavHeader=bytes.length>=12&&bytes[0]===82&&bytes[1]===73&&bytes[2]===70&&bytes[3]===70&&bytes[8]===87&&bytes[9]===65&&bytes[10]===86&&bytes[11]===69;
+    let playableBytes=bytes,playableMime=mimeType||'audio/wav';
+    if(!hasWavHeader&&(declaredMime.includes('audio/l16')||declaredMime.includes('audio/pcm')||declaredMime.includes('application/octet-stream')||declaredMime.includes('audio/wav'))){
+     const rateMatch=declaredMime.match(/rate=(\\d+)/),sampleRate=rateMatch?Number(rateMatch[1]):24000;
+     const channelMatch=declaredMime.match(/channels=(\\d+)/),channels=channelMatch?Math.max(1,Number(channelMatch[1])):1;
+     const dataSize=bytes.length-(bytes.length%2),wav=new ArrayBuffer(44+dataSize),view=new DataView(wav);
+     const put=(offset,value)=>{for(let j=0;j<value.length;j++)view.setUint8(offset+j,value.charCodeAt(j))};
+     put(0,'RIFF');view.setUint32(4,36+dataSize,true);put(8,'WAVE');put(12,'fmt ');
+     view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channels,true);
+     view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*channels*2,true);
+     view.setUint16(32,channels*2,true);view.setUint16(34,16,true);put(36,'data');view.setUint32(40,dataSize,true);
+     new Uint8Array(wav,44,dataSize).set(bytes.subarray(0,dataSize));
+     playableBytes=new Uint8Array(wav);playableMime='audio/wav';
+    }
+    const blob=new Blob([playableBytes],{type:playableMime});
     activeAudioUrl=URL.createObjectURL(blob);
     const audio=new Audio(activeAudioUrl);activeAudio=audio;
     audio.onplaying=()=>{if(myToken===playbackToken)setStatus('BMF-AI sedang berbicara · mikrofon dijeda',true)};
