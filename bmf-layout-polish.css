@@ -1,0 +1,50 @@
+/* SMART FARMING BMF – responsive layout polish */
+#v,#v *{box-sizing:border-box}
+#v{min-width:0;width:100%}
+#v .card,#v section,#v article,#v form,#v .g,#v [class*="grid"]{min-width:0}
+#v input:not([type=checkbox]):not([type=radio]),#v select,#v textarea,#v button{max-width:100%;min-width:0;font:inherit}
+#v input[type=date],#v input[type=datetime-local],#v input[type=month]{display:block;width:100%;min-height:48px;height:48px;padding:0 12px;line-height:normal;text-align:center;text-align-last:center;vertical-align:middle;box-sizing:border-box}
+#v label{min-width:0;overflow-wrap:anywhere}
+#v .g{align-items:stretch}
+#v .g>*,#v .g>div{min-width:0;max-width:100%}
+#v button,#v .p{white-space:normal;overflow-wrap:anywhere}
+#v img,#v canvas,#v svg{max-width:100%}
+#v .hcal-wrap{width:100%;max-width:100%}
+#v .hcal-head{align-items:center}
+#v .hcal-head>*,#v .hcal-month>*{min-width:0}
+#v .hcal-month{min-height:48px;align-items:center}
+#v .hcal-month b{display:flex;align-items:center;justify-content:center;min-height:40px;line-height:1.35;text-align:center}
+#v .hcal-calendar,#v .hcal-agenda,#v .hcal-form,#v .hcal-ai{min-width:0}
+#v .hcal-form input,#v .hcal-form select,#v .hcal-ai input{min-height:46px}
+#bmfVoiceRoot{z-index:10020!important}
+#bmfVoicePanel{z-index:10021!important}
+#bmfVoicePanel.open{display:flex}
+#bmvMessages{min-height:0;overscroll-behavior:contain}
+.bmv-head,.bmv-controls{flex:0 0 auto}
+.bmv-headcopy{overflow:hidden}
+.bmv-headcopy strong,.bmv-headcopy small{overflow-wrap:anywhere}
+.bmv-subcontrols{min-width:0}
+#bmvText{width:100%;min-width:0}
+@media(max-width:760px){
+#v{padding-left:clamp(10px,3vw,16px);padding-right:clamp(10px,3vw,16px)}
+#v .hcal-head{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+#v .hcal-stats{justify-content:center;text-align:center}
+#v .hcal-layout,#v .hcal-bottom{grid-template-columns:minmax(0,1fr)!important}
+#v .hcal-calendar,#v .hcal-agenda{width:100%}
+#v .hcal-month{justify-content:space-between;gap:8px}
+#v .hcal-month b{flex:1}
+#v .hcal-grid{gap:4px}
+#v .hcal-day{min-width:0;min-height:44px;padding:4px 1px}
+#bmfVoiceRoot{right:12px!important;bottom:calc(82px + env(safe-area-inset-bottom))!important}
+#bmfVoiceFab{width:54px!important;height:54px!important}
+#bmfVoicePanel{position:fixed!important;left:8px!important;right:8px!important;bottom:calc(74px + env(safe-area-inset-bottom))!important;width:auto!important;height:min(72dvh,620px)!important;max-height:calc(100dvh - 110px)!important;border-radius:20px!important}
+#bmfVoicePanel.open{display:flex!important}
+.bmv-controls{padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+}
+@media(max-width:390px){
+#v .hcal-day{min-height:40px;font-size:12px}
+#bmfVoicePanel{left:6px!important;right:6px!important}
+.bmv-head{padding:12px 13px}
+.bmv-controls{padding-left:10px;padding-right:10px}
+}
+@media(min-width:761px){#bmfVoiceRoot{right:22px;bottom:22px}}
