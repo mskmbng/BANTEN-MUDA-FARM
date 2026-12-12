@@ -4,7 +4,8 @@
     <application
         android:allowBackup="true"
         android:label="Smart Farming"
-        android:theme="@style/AppTheme"
+        android:icon="@drawable/ic_launcher"
+        android:theme="@style/Theme.SmartFarming.Starting"
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
