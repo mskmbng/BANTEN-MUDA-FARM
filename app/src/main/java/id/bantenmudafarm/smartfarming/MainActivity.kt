@@ -41,7 +41,32 @@ class MainActivity : AppCompatActivity() {
         webView.settings.allowFileAccess = true
         webView.settings.javaScriptCanOpenWindowsAutomatically = true
         webView.webChromeClient = WebChromeClient()
-        webView.webViewClient = WebViewClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                // Bridge token FCM ke sesi Supabase yang aktif di halaman web.
+                webView.evaluateJavascript(
+                    """
+                    window.onAndroidFcmToken = async function(token) {
+                      try {
+                        if (typeof sb === 'undefined' || !sb.auth) return;
+                        const { data: { user }, error } = await sb.auth.getUser();
+                        if (error || !user) return;
+                        const { error: saveError } = await sb.from('device_push_tokens').upsert({
+                          user_id: user.id,
+                          token: token,
+                          platform: 'android',
+                          updated_at: new Date().toISOString()
+                        }, { onConflict: 'user_id,token' });
+                        if (saveError) console.warn('FCM token sync failed:', saveError.message);
+                      } catch (e) { console.warn('FCM token sync error:', e); }
+                    };
+                    if (window.AndroidNotification) AndroidNotification.getFcmToken('onAndroidFcmToken');
+                    """.trimIndent(),
+                    null
+                )
+            }
+        }
         webView.addJavascriptInterface(AndroidNotificationBridge(this, webView), "AndroidNotification")
 
         if (savedInstanceState == null) {
