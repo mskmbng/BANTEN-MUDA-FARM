@@ -4157,7 +4157,7 @@ function hSmartCalendar(){
  <section class="hcal-history"><div class="hcal-agenda-head"><div><b>Riwayat Kegiatan Kalender</b><div class="mu">Semua kegiatan yang pernah ditambahkan, termasuk jadwal yang sudah selesai.</div></div><span class="bx ok">${all.length} kegiatan</span></div>
  ${all.length?all.slice().sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||''))).map(t=>`<div class="hcal-history-row"><div class="hcal-history-dot" style="background:${hCalTypes[t.type]?.[1]||'#64748b'}"></div><div class="hcal-history-main"><b>${esc(t.title)}</b><small>${hCalFmt(t.date)} · ${t.time||'08:00'} · ${esc(t.crop||'Tanaman')} · ${t.done?'Selesai':'Belum selesai'}</small></div><div class="hcal-history-actions"><button type="button" class="hcal-edit" onclick="hCalEdit('${t.id}')">Edit</button><button type="button" class="hcal-delete" onclick="hCalDelete('${t.id}')">Hapus</button></div></div>`).join(''):'<div class="hcal-empty">Belum ada riwayat kegiatan.</div>'}
  </section>
- <div class="hcal-bottom"><form class="hcal-form" onsubmit="return hCalAdd(event)"><h3>${hCalEditingId?'✎ Edit Kegiatan':'＋ Tambah Kegiatan'}</h3>${(()=>{const t=hCalEditingId?hCalItems().find(x=>String(x.id)===hCalEditingId):null;return `<div class="hcal-form-grid"><label>Tanggal<input name="date" type="date" value="${t?.date||hCalPick}"></label><label>Jenis kegiatan<select name="type">${Object.entries(hCalTypes).map(([k,v])=>`<option value="${k}"${(t?.type||'semai')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label><label>Nama kegiatan<input name="title" value="${esc(t?.title||'')}" placeholder="Contoh: Cek EC dan pH"></label><label>Tanaman / Instalasi<input name="crop" value="${esc(t?.crop||'')}" placeholder="Contoh: Pakcoy · NFT 1"></label><label>Waktu<input name="time" type="time" value="${t?.time||'08:00'}"></label><label>Catatan<input name="note" value="${esc(t?.note||'')}" placeholder="Catatan tambahan (opsional)"></label></div>`})()}<div class="hcal-form-actions"><button class="p" type="submit">${hCalEditingId?'Simpan Perubahan':'Simpan Kegiatan'}</button>${hCalEditingId?'<button class="hcal-cancel" type="button" onclick="hCalCancelEdit()">Batal Edit</button>':''}</div></form>
+ <div class="hcal-bottom"><form class="hcal-form" onsubmit="return hCalAdd(event)"><h3>${hCalEditingId?'✎ Edit Kegiatan':'＋ Tambah Kegiatan'}</h3>${(()=>{const t=hCalEditingId?hCalItems().find(x=>String(x.id)===hCalEditingId):null;return `<div class="hcal-form-grid"><label>Tanggal<input name="date" type="date" value="${t?.date||hCalPick}"></label><label>Jenis kegiatan<select name="type">${Object.entries(hCalTypes).map(([k,v])=>`<option value="${k}"${(t?.type||'semai')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label><label>Nama kegiatan<input name="title" value="${esc(t?.title||'')}" placeholder="Contoh: Cek EC / pH"></label><label>Tanaman / Instalasi<input name="crop" value="${esc(t?.crop||'')}" placeholder="Contoh: Pakcoy · NFT"></label><label>Waktu<input name="time" type="time" value="${t?.time||'08:00'}"></label><label>Catatan<input name="note" value="${esc(t?.note||'')}" placeholder="Catatan (opsional)"></label></div>`})()}<div class="hcal-form-actions"><button class="p" type="submit">${hCalEditingId?'Simpan Perubahan':'Simpan Kegiatan'}</button>${hCalEditingId?'<button class="hcal-cancel" type="button" onclick="hCalCancelEdit()">Batal Edit</button>':''}</div></form>
  <aside class="hcal-ai"><div class="hcal-ai-title">${ic(IC.bulb)}<b>Asisten Jadwal BMF</b><span class="bx ok">Otomatis</span></div><p class="mu">Buat rancangan jadwal awal berdasarkan jenis tanaman dan tanggal mulai. Sesuaikan kembali dengan varietas, umur bibit, dan kondisi aktual di kebun.</p><label>Jenis tanaman<input id="hcaCrop" value="Pakcoy" placeholder="Nama tanaman"></label><label>Tanggal mulai budidaya<input id="hcaStart" type="date" value="${today()}"></label><button class="p" type="button" onclick="hCalAuto()">✦ Buat Jadwal Otomatis</button><small class="mu">Jadwal otomatis merupakan rekomendasi awal, bukan pengganti pengamatan tanaman.</small></aside></div>
  </div>`;
 }
@@ -7123,6 +7123,136 @@ body{overflow-x:hidden}
   #v *,#v *::before,#v *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
 
+</style>
+
+<style id="bmf-hydro-calendar-form-final-polish">
+/* Form kegiatan Hidro: rapih, sejajar, dan aman dari overflow di HP */
+#v .hydro-feature .hcal-bottom{
+  align-items:start;
+  grid-template-columns:minmax(0,1.45fr) minmax(250px,1fr);
+  gap:14px;
+}
+#v .hydro-feature .hcal-form{
+  min-width:0;
+  overflow:hidden;
+  padding:clamp(14px,2vw,20px);
+  background:var(--card,#fff);
+}
+#v .hydro-feature .hcal-form h3{
+  margin:0 0 16px;
+  font-size:clamp(17px,2vw,21px);
+  line-height:1.35;
+  color:var(--tx,#20352a);
+}
+#v .hydro-feature .hcal-form-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:start!important;
+  gap:16px 12px!important;
+  width:100%;
+}
+#v .hydro-feature .hcal-form-grid>label{
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:flex-start!important;
+  align-items:stretch!important;
+  gap:7px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  margin:0!important;
+  text-align:left!important;
+  color:#385743;
+  font-size:13px!important;
+  line-height:1.35;
+  font-weight:700;
+}
+#v .hydro-feature .hcal-form-grid input,
+#v .hydro-feature .hcal-form-grid select{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  height:50px!important;
+  min-height:50px!important;
+  margin:0!important;
+  padding:0 11px!important;
+  border:1px solid #dce8df!important;
+  border-radius:13px!important;
+  background:#f8fbf9!important;
+  color:#203b2b!important;
+  box-sizing:border-box!important;
+  font-family:inherit!important;
+  font-size:14px!important;
+  line-height:normal!important;
+  text-align:left!important;
+  text-align-last:left!important;
+}
+#v .hydro-feature .hcal-form-grid input::placeholder{
+  color:#89968e;
+  opacity:1;
+  font-size:12px;
+}
+#v .hydro-feature .hcal-form-grid input[type="date"],
+#v .hydro-feature .hcal-form-grid input[type="time"]{
+  text-align:center!important;
+  text-align-last:center!important;
+  padding-left:5px!important;
+  padding-right:5px!important;
+}
+#v .hydro-feature .hcal-form-grid input:focus,
+#v .hydro-feature .hcal-form-grid select:focus{
+  outline:0;
+  border-color:#398b5e!important;
+  box-shadow:0 0 0 3px rgba(40,122,82,.12);
+}
+#v .hydro-feature .hcal-form-actions{
+  display:flex;
+  gap:9px;
+  margin-top:16px;
+  align-items:stretch;
+}
+#v .hydro-feature .hcal-form-actions .p{
+  flex:1 1 auto;
+  min-width:0;
+  min-height:52px!important;
+  margin:0!important;
+  border-radius:13px;
+}
+#v .hydro-feature .hcal-ai{
+  min-width:0;
+  padding:17px;
+  border-radius:16px;
+  background:#f5faf6;
+}
+#v .hydro-feature .hcal-ai-title{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:9px;
+  line-height:1.35;
+}
+#v .hydro-feature .hcal-ai-title b{font-size:16px}
+#v .hydro-feature .hcal-ai>p{line-height:1.6;overflow-wrap:anywhere}
+#v .hydro-feature .hcal-ai label{min-width:0}
+#v .hydro-feature .hcal-ai input{box-sizing:border-box;min-width:0;max-width:100%;border-radius:11px}
+@media(max-width:680px){
+  #v .hydro-feature .hcal-bottom{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+  #v .hydro-feature .hcal-form,
+  #v .hydro-feature .hcal-ai{padding:15px!important;border-radius:17px}
+  #v .hydro-feature .hcal-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:15px 10px!important}
+  #v .hydro-feature .hcal-form-grid>label{font-size:12px!important}
+  #v .hydro-feature .hcal-form-grid input,
+  #v .hydro-feature .hcal-form-grid select{height:50px!important;min-height:50px!important;padding:0 9px!important;font-size:13px!important}
+  #v .hydro-feature .hcal-form-grid input::placeholder{font-size:11px}
+  #v .hydro-feature .hcal-ai-title b{font-size:15px}
+}
+@media(max-width:360px){
+  #v .hydro-feature .hcal-form-grid{grid-template-columns:minmax(0,1fr)!important}
+  #v .hydro-feature .hcal-form-grid>label{font-size:13px!important}
+  #v .hydro-feature .hcal-form-grid input,
+  #v .hydro-feature .hcal-form-grid select{font-size:14px!important}
+}
 </style>
 
 </body></html>
