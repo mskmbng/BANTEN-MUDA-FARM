@@ -1748,6 +1748,22 @@ input[type="date"]{display:block;width:100%;min-width:0;max-width:100%;height:44
  #v .hydro-feature .hg4 .pi{display:none}
  #v .hydro-feature .hcal-form-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Riwayat, edit, dan hapus kegiatan pada Smart Farm Calendar */
+#v .hydro-feature .hcal-history{margin-top:14px;border:1px solid #dcebe2;border-radius:16px;background:#fff;padding:15px;min-width:0}
+#v .hydro-feature .hcal-history-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #edf2ee;min-width:0}
+#v .hydro-feature .hcal-history-row:last-child{border-bottom:0}
+#v .hydro-feature .hcal-history-dot{width:10px;height:10px;border-radius:50%;flex:none}
+#v .hydro-feature .hcal-history-main{flex:1;min-width:0}
+#v .hydro-feature .hcal-history-main b{display:block;overflow-wrap:anywhere}
+#v .hydro-feature .hcal-history-main small{display:block;color:#718176;font-size:12px;overflow-wrap:anywhere}
+#v .hydro-feature .hcal-task-actions,#v .hydro-feature .hcal-history-actions{display:flex;align-items:center;gap:5px;flex:none}
+#v .hydro-feature .hcal-edit,#v .hydro-feature .hcal-delete,#v .hydro-feature .hcal-cancel{border:1px solid #dcebe2;border-radius:8px;padding:6px 9px;background:#f5faf6;color:#287a52;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+#v .hydro-feature .hcal-delete{background:#fff3f3;color:#b85c5c;border-color:#f1dada}
+#v .hydro-feature .hcal-form-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#v .hydro-feature .hcal-form-actions .p{flex:1}
+#v .hydro-feature .hcal-cancel{padding:12px 16px}
+@media(max-width:600px){#v .hydro-feature .hcal-history{padding:12px}#v .hydro-feature .hcal-history-row{align-items:flex-start;flex-wrap:wrap}#v .hydro-feature .hcal-history-actions{margin-left:20px}#v .hydro-feature .hcal-task-actions{gap:3px}#v .hydro-feature .hcal-edit,#v .hydro-feature .hcal-delete{padding:6px 7px}}
 </style>
 
 <style id="bmfVoiceStyles">
@@ -3488,6 +3504,59 @@ window.bmfLocClear=function(id){window.bmfLocSel[id]=null};
 }
 </style>
 
+
+<style id="hydro-fr-calculator-match">
+.hydro-fr-card{width:100%;max-width:none}
+.hydro-fr-card>.g{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hydro-fr-card .hydro-result-box{padding:0;overflow:hidden}
+.hydro-result-layout{min-height:170px}
+.hydro-result-layout .fr-main-result{border-radius:0}
+.hydro-result-layout .fr-result-side{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hydro-result-layout .fr-feed-dose b{font-size:clamp(15px,1.5vw,21px);text-align:right}
+.hydro-calc-status{padding:10px 14px 0;line-height:1.5}
+.hydro-guide-content{padding:0 14px 12px;font-size:13px;line-height:1.6}
+.hydro-guide-content p{margin:5px 0}
+@media(max-width:900px){
+ .hydro-fr-card>.g{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hydro-result-layout{grid-template-columns:minmax(170px,.8fr) minmax(0,1.5fr)}
+}
+@media(max-width:600px){
+ .hydro-fr-card>.g{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hydro-result-layout{grid-template-columns:1fr}
+ .hydro-result-layout .fr-result-side{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .hydro-result-layout .fr-feed-dose{grid-column:1/-1;align-items:flex-start;flex-direction:column}
+ .hydro-result-layout .fr-feed-dose b{text-align:left}
+}
+</style>
+
+<style id="bmf-professional-push-bubble">
+#bmfPushBubble{position:fixed;z-index:24000;top:calc(env(safe-area-inset-top,0px) + 18px);right:22px;width:min(420px,calc(100vw - 28px));display:grid;grid-template-columns:44px minmax(0,1fr) 28px;gap:12px;align-items:start;padding:16px 15px;border:1px solid rgba(20,110,72,.14);border-radius:18px;background:rgba(255,255,255,.97);color:#173b2b;box-shadow:0 18px 55px rgba(12,55,35,.18),0 3px 12px rgba(12,55,35,.08);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);opacity:0;transform:translate3d(0,-18px,0) scale(.97);pointer-events:none;transition:opacity .28s ease,transform .38s cubic-bezier(.2,.8,.2,1)}
+#bmfPushBubble.show{opacity:1;transform:translate3d(0,0,0) scale(1);pointer-events:auto}
+#bmfPushBubble .bmf-push-icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#e7f5ec;color:#16804f}
+#bmfPushBubble .bmf-push-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#bmfPushBubble .bmf-push-copy{min-width:0}
+#bmfPushBubble .bmf-push-kicker{font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:#27805a;margin:1px 0 4px}
+#bmfPushBubble .bmf-push-title{font-size:14px;font-weight:800;line-height:1.35;margin:0 0 4px;color:#173b2b}
+#bmfPushBubble .bmf-push-message{font-size:12.5px;line-height:1.5;color:#617269;overflow-wrap:anywhere}
+#bmfPushBubble .bmf-push-close{border:0;background:transparent;color:#819087;font-size:21px;line-height:1;cursor:pointer;padding:0;width:26px;height:26px;border-radius:8px}
+#bmfPushBubble .bmf-push-close:hover{background:#edf4ef;color:#234c38}
+#bmfPushBubble.success .bmf-push-icon{background:#e5f5eb;color:#16804f}
+#bmfPushBubble.warning .bmf-push-icon{background:#fff5df;color:#b77912}
+#bmfPushBubble.error .bmf-push-icon{background:#fdecec;color:#c43b3b}
+#bmfPushBubble .bmf-push-progress{position:absolute;left:16px;right:16px;bottom:0;height:3px;border-radius:5px;background:#e9f1ec;overflow:hidden}
+#bmfPushBubble .bmf-push-progress:after{content:"";display:block;height:100%;width:100%;background:#269563;transform-origin:left;animation:bmfPushTimer 5.8s linear forwards}
+#bmfPushBubble.warning .bmf-push-progress:after{background:#d49a28}
+#bmfPushBubble.error .bmf-push-progress:after{background:#cf4b4b}
+@keyframes bmfPushTimer{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media(max-width:600px){
+ #bmfPushBubble{top:auto;right:12px;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:auto;grid-template-columns:40px minmax(0,1fr) 26px;padding:13px;border-radius:16px;transform:translate3d(0,20px,0) scale(.98)}
+ #bmfPushBubble.show{transform:translate3d(0,0,0) scale(1)}
+ #bmfPushBubble .bmf-push-icon{width:40px;height:40px;border-radius:12px}
+ #bmfPushBubble .bmf-push-title{font-size:13px}
+ #bmfPushBubble .bmf-push-message{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){#bmfPushBubble,#bmfPushBubble.show{transition:none;transform:none}#bmfPushBubble .bmf-push-progress:after{animation:none}}
+</style>
 </head><body>
 <div id="bmfSplash" class="x4" role="status" aria-label="Banten Muda Farm sedang membuka aplikasi">
  <div class="x4-sun"></div>
@@ -3587,7 +3656,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>(
 const uid=()=>Math.random().toString(36).slice(2,9),nf=new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}),f=n=>nf.format(n),rp=n=>'Rp '+new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format(n);
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const days=d=>Math.max(0,Math.floor((Date.now()-new Date(d))/864e5));
-const empty=()=>({ponds:[],samp:[],feed:[],frNotes:[],sales:[],water:[],hidro:[],ternak:{kandang:[],aktivitas:[],pakan:[],kesehatan:[],lingkungan:[],produksi:[],jadwal:[]},cfg:{target:250}});
+const empty=()=>({ponds:[],samp:[],feed:[],frNotes:[],sales:[],water:[],hidro:[],formMemory:{},frCalcByPond:{},ternak:{kandang:[],aktivitas:[],pakan:[],kesehatan:[],lingkungan:[],produksi:[],jadwal:[]},cfg:{target:250}});
 let S=empty(),ref=null,tab='dash',pid='',cal={},wq=Promise.resolve(),ro=false,LK='bioflok-data-v1';
 const TABS=[['dash','📊 Dashboard'],['tebar','🏞️ Kolam & Tebar'],['growth','📈 Monitoring Pertumbuhan'],['pakan','🌾 Pakan & FR'],['jual','💰 Penjualan'],['air','💧 Parameter Air'],['cn','🧪 C:N Rasio'],['rek','💡 Rekomendasi']];
 const fishTabs=[['dash','📊','Dashboard'],['tebar','🏞️','Kolam & Tebar'],['growth','📈','Pertumbuhan'],['pakan','🌾','Pakan & FR'],['jual','💰','Penjualan'],['air','💧','Parameter Air'],['cn','🧪','C:N Rasio'],['rek','💡','Rekomendasi']];
@@ -3685,7 +3754,7 @@ function save(){
  return sb.from('bmf_user_data').upsert({user_id:currentUser.id,data:d,updated_at:new Date().toISOString()},{onConflict:'user_id'})
  .then(({error})=>{if(error){ro=true;banner('Gagal menyimpan: '+error.message,'bad');throw error}else{banner('Data berhasil disimpan ke akun','ok');return true}})
 }
-function load(d){S=Object.assign(empty(),JSON.parse(JSON.stringify(d||{})));S.frNotes=Array.isArray(S.frNotes)?S.frNotes:[];S.ternak=Object.assign(empty().ternak,S.ternak||{});render()}
+function load(d){S=Object.assign(empty(),JSON.parse(JSON.stringify(d||{})));S.frNotes=Array.isArray(S.frNotes)?S.frNotes:[];S.formMemory=S.formMemory&&typeof S.formMemory==='object'?S.formMemory:{};S.frCalcByPond=S.frCalcByPond&&typeof S.frCalcByPond==='object'?S.frCalcByPond:{};try{const local=JSON.parse(localStorage.getItem('bmf-last-form-'+(currentUser?.id||'guest'))||'{}');S.formMemory=Object.assign({},local,S.formMemory);const frLocal=JSON.parse(localStorage.getItem('bmf-fr-draft-'+(currentUser?.id||'guest'))||'{}');S.frCalcByPond=Object.assign({},frLocal,S.frCalcByPond)}catch(e){};S.ternak=Object.assign(empty().ternak,S.ternak||{});bmfSkipCaptureOnce=true;render()}
 async function dismissBmfSplash(){
  const splash=$('#bmfSplash');
  if(!splash)return;
@@ -3711,9 +3780,23 @@ async function init(){
 const P=id=>S.ponds.find(p=>p.id===id);
 function cur(id,date){const p=P(id);if(!p)return{pop:0,abw:0};const s=S.samp.filter(x=>x.pond===id&&(!date||x.tgl<=date)).sort((a,b)=>b.tgl.localeCompare(a.tgl))[0];const base=s?+s.pop:+p.jml,baseDate=s?s.tgl:p.tgl;const deaths=S.feed.filter(x=>x.pond===id&&x.tgl>=baseDate&&(!date||x.tgl<=date)).reduce((a,x)=>a+(+x.mati||0),0);return{pop:Math.max(0,base-deaths),abw:s?+s.abw:+p.abw,tgl:s?s.tgl:p.tgl}}
 const bio=c=>c.pop*c.abw/1000;
-function sub(e,k){e.preventDefault();if(ro)return false;const d=Object.fromEntries(new FormData(e.target));for(const x in d)if(e.target[x]?.type==='number')d[x]=d[x]===''?null:+d[x];d.id=uid();
- if(k==='feed'){d.mati=Number(d.mati||0);if(d.mati<0){alert('Angka kematian tidak boleh negatif.');return false;}}
- const m={ponds:'ponds',samp:'samp',feed:'feed',frnote:'frNotes',sales:'sales',water:'water',hidro:'hidro'};S[m[k]].push(d);if(k==='ponds')pid=d.id;save();render();return false}
+async function sub(e,k){
+ e.preventDefault();if(ro)return false;
+ const d=Object.fromEntries(new FormData(e.target).entries());
+ const ignored=new Set(['pond','tgl','date','id']);
+ const hasMeaningful=Object.entries(d).some(([key,value])=>!ignored.has(key)&&String(value??'').trim()!=='');
+ if(!hasMeaningful){banner('Isi minimal satu kolom sebelum menyimpan catatan.','wn');return false}
+ for(const el of e.target.querySelectorAll('input,select,textarea'))if(el.name&&el.type==='number')d[el.name]=el.value===''?null:Number(el.value);
+ d.id=uid();
+ if(k==='feed'){d.mati=Number(d.mati||0);if(d.mati<0){banner('Angka kematian tidak boleh negatif.','bad');return false}}
+ const m={ponds:'ponds',samp:'samp',feed:'feed',frnote:'frNotes',sales:'sales',water:'water',hidro:'hidro'},key=m[k];
+ if(!key||!Array.isArray(S[key]))return false;
+ if(k==='ponds'&&!String(d.nama||'').trim())d.nama='Kolam baru';
+ S[key].push(d);if(k==='ponds')pid=d.id;
+ try{await save();render();banner('Catatan berhasil disimpan. Kolom yang tidak diisi dibiarkan kosong.','ok')}
+ catch(err){S[key]=S[key].filter(x=>x.id!==d.id);banner('Catatan belum berhasil disimpan. Periksa koneksi lalu coba lagi.','bad')}
+ return false;
+}
 
 function editRecord(group,id){
  if(ro){alert('Mode hanya baca: data tidak dapat diedit.');return}
@@ -3742,11 +3825,10 @@ async function saveEditRecord(e,group,id){
  return false;
 }
 function del(k,id){if(ro||!confirm('Hapus catatan ini?'))return;S[k]=S[k].filter(x=>x.id!==id);save();render()}
-function setTab(t){tab=t;writeRoute();render()}function setPond(v){pid=v;cal={};render()}
+function setTab(t){tab=t;writeRoute();render()}function setPond(v){if(cal&&cal.pond===pid)persistFRDraft();pid=v;cal={};render()}
 const opts=(sel)=>S.ponds.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.nama)}</option>`).join('');
-const inp=(l,n,t='number',x='')=>`<div><label>${l}<input name="${n}" type="${t}" ${x} required></label></div>`;
-const optInp=(l,n,t='number',x='')=>`<div><label>${l}<input name="${n}" type="${t}" ${x}></label></div>`;
-const pondSel=n=>`<div><label>Kolam<select name="${n||'pond'}" required>${opts(pid)}</select></label></div>`;
+const inp=(l,n,t='number',x='')=>`<div><label>${l}<input name="${n}" type="${t}" ${x}></label></div>`;
+const pondSel=n=>`<div><label>Kolam<select name="${n||'pond'}">${opts(pid)}</select></label></div>`;
 const noPond='<div class="card mu">Belum ada kolam. Tambahkan dulu di tab Kolam &amp; Tebar.</div>';
 /* tampilan */
 function vTebar(){const tot=S.ponds.reduce((a,p)=>a+cur(p.id).pop,0),pk=S.feed.reduce((a,x)=>a+x.kg,0),jl=S.sales.reduce((a,x)=>a+x.kg*x.harga,0);
@@ -3796,8 +3878,82 @@ function vGrowth(){
  <div class="card"><div class="hrow"><h2>Riwayat Sampling</h2><span class="bx">${samples.length} catatan</span></div>${samples.length?[...samples].reverse().map((x,i)=>{const idx=samples.findIndex(z=>z.id===x.id);const before=idx>0?samples[idx-1]:null;const d=before?Math.max(1,Math.round((new Date(x.tgl+'T00:00:00')-new Date(before.tgl+'T00:00:00'))/86400000)):0;const rate=before?(+x.abw-+before.abw)/d:null;return `<div class="row"><div><b>${x.tgl}</b><div class="mu">ABW ${f(x.abw)} g · Populasi ${f(x.pop)} ekor</div><div class="mu">ADG ${rate===null?'-':f(rate)+' g/hari'}</div></div><div class="record-actions"><button class="edit-btn" onclick="editRecord('samp','${x.id}')">Edit</button><button class="x" onclick="del('samp','${x.id}')">Hapus</button></div></div>`}).join(''):'<div class="mu">Belum ada sampling.</div>'}</div>
  <div class="card"><h2>Tambah Sampling</h2><form class="fish-sampling-form" onsubmit="return sub(event,'samp')"><input type="hidden" name="pond" value="${pid}"><div class="g">${inp('Tanggal sampling','tgl','date',`value="${today()}"`)}${inp('Bobot rata-rata (g/ekor)','abw','number','step="any" min="0"')}${inp('Populasi hidup (ekor)','pop','number',`min="0" value="${c.pop}"`)}</div><button class="p">Simpan Sampling</button></form><div class="mu" style="margin-top:8px">Catat bobot rata-rata dari sampel ikan yang ditimbang dan populasi hidup aktual. Data ini memperbarui ABW, ADG, SR, grafik, serta estimasi panen.</div></div>`;
 }
+
+function persistFRDraft(){
+ if(!pid||!cal||cal.pond!==pid)return;
+ S.frCalcByPond=S.frCalcByPond||{};
+ S.frCalcByPond[pid]={pond:pid,pop:Number(cal.pop),abw:Number(cal.abw),fr:Number(cal.fr),freq:Number(cal.freq),auto:!!cal.auto,updatedAt:new Date().toISOString()};
+ try{localStorage.setItem('bmf-fr-draft-'+(currentUser?.id||'guest'),JSON.stringify(S.frCalcByPond))}catch(e){}
+ if(currentUser&&!ro)bmfScheduleMemoryCloudSave();
+}
+let bmfPushTimer=null;
+function bmfPushBubble(title,message,kind='success'){
+ let el=document.getElementById('bmfPushBubble');
+ if(!el){
+  el=document.createElement('section');el.id='bmfPushBubble';el.setAttribute('role','status');el.setAttribute('aria-live','polite');
+  document.body.appendChild(el);
+ }
+ const icons={
+  success:'<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  warning:'<svg viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"/><path d="m10.3 4.3-8 14A1.8 1.8 0 0 0 3.9 21h16.2a1.8 1.8 0 0 0 1.6-2.7l-8-14a1.9 1.9 0 0 0-3.4 0Z"/></svg>',
+  error:'<svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>'
+ };
+ const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ el.className=kind;
+ el.innerHTML=`<div class="bmf-push-icon">${icons[kind]||icons.success}</div><div class="bmf-push-copy"><div class="bmf-push-kicker">BANTEN MUDA FARM · NOTIFIKASI</div><div class="bmf-push-title">${safe(title)}</div><div class="bmf-push-message">${safe(message)}</div></div><button class="bmf-push-close" type="button" aria-label="Tutup notifikasi" onclick="document.getElementById('bmfPushBubble')?.classList.remove('show')">×</button><div class="bmf-push-progress"></div>`;
+ requestAnimationFrame(()=>el.classList.add('show'));
+ clearTimeout(bmfPushTimer);
+ bmfPushTimer=setTimeout(()=>el.classList.remove('show'),6000);
+}
+window.bmfPushBubble=bmfPushBubble;
+
+let bmfFeedSaveInProgress=false;
+async function hCatatPakanFR(button){
+ if(bmfFeedSaveInProgress)return;
+ if(!currentUser){alert('Silakan login terlebih dahulu agar catatan pakan tersimpan ke akun.');return}
+ if(ro){alert('Penyimpanan akun sedang bermasalah atau hanya-baca. Muat ulang akun dan pastikan koneksi Supabase aktif sebelum mencatat pakan.');return}
+ if(!P(pid)){alert('Pilih kolam terlebih dahulu.');return}
+ const populasi=Number(cal.pop),abw=Number(cal.abw),fr=Number(cal.fr),frekuensi=Number(cal.freq);
+ if(!(populasi>0&&abw>0&&fr>0&&frekuensi>0)){alert('Pastikan populasi, bobot rata-rata, FR, dan frekuensi pakan sudah terisi dengan benar.');return}
+ const biomassa=populasi*abw/1000,kg=biomassa*fr/100;
+ if(!(kg>0&&Number.isFinite(kg))){alert('Hasil perhitungan pakan tidak valid.');return}
+ const tanggal=today(),kolamAktif=String(pid);
+ // Satu catatan pemberian pakan per kolam per tanggal. Jangan pernah menimpa catatan yang sudah ada.
+ const existing=S.feed.find(x=>String(x.pond)===kolamAktif&&String(x.tgl)===String(tanggal));
+ if(existing){
+  const pesan=`Pakan untuk ${P(pid)?.nama||'kolam ini'} pada ${tanggal} sudah pernah dicatat sebesar ${f(Number(existing.kg||0)*1000)} gram. Catatan baru ${f(kg*1000)} gram TIDAK disimpan agar tidak terjadi duplikasi. Jika jumlah sebelumnya keliru, koreksi melalui Riwayat Pakan.`;
+  banner('Pakan hari ini sudah tercatat. Tidak ada data baru yang disimpan.','wn');
+  bmfPushBubble('Pakan sudah tercatat',pesan,'warning');
+  if(button){button.disabled=false;button.textContent='Sudah Tercatat Hari Ini';}
+  return;
+ }
+ const record={id:uid(),pond:pid,tgl:tanggal,kg,mati:0,catatanMati:''};
+ bmfFeedSaveInProgress=true;
+ if(button){button.disabled=true;button.textContent='Menyimpan pakan...';}
+ S.feed.push(record);
+ try{
+  await save();
+  // Pastikan record masih ada di state setelah proses simpan.
+  const confirmed=S.feed.some(x=>String(x.id)===String(record.id)&&String(x.pond)===kolamAktif&&String(x.tgl)===String(tanggal));
+  if(!confirmed)throw new Error('Catatan tidak ditemukan setelah proses penyimpanan.');
+  persistFRDraft();
+  const namaKolam=P(pid)?.nama||'kolam';
+  banner(`Berhasil disimpan: ${f(kg*1000)} gram untuk ${namaKolam} pada ${tanggal}.`,'ok');
+  if(button){button.disabled=false;button.textContent='Pakan Tercatat Hari Ini';}
+  bmfPushBubble('Pencatatan pakan berhasil',`${namaKolam} · ${f(kg*1000)} gram (${f(kg)} kg) telah tersimpan untuk hari ini. FR ${f(fr)}% tetap tersimpan.`, 'success');
+ }catch(err){
+  S.feed=S.feed.filter(x=>String(x.id)!==String(record.id));
+  if(button){button.disabled=false;button.textContent='Catat Pakan Hari Ini';}
+  const detail=err?.message||'Periksa koneksi internet dan status akun.';
+  banner('Gagal menyimpan catatan pakan.','bad');
+  bmfPushBubble('Pakan belum tersimpan','Catatan pakan belum masuk ke akun. '+detail,'error');
+ }finally{
+  bmfFeedSaveInProgress=false;
+ }
+}
+
 function vPakan(){if(!S.ponds.length)return noPond;if(!P(pid))pid=S.ponds[0].id;const c=cur(pid);
- if(cal.pond!==pid)cal={pond:pid,pop:c.pop,abw:c.abw,fr:frGuide(c.abw),freq:3,auto:true};
+ if(cal.pond!==pid){const savedFR=S.frCalcByPond?.[pid]||{};cal={pond:pid,pop:savedFR.pop??c.pop,abw:savedFR.abw??c.abw,fr:savedFR.fr??frGuide(c.abw),freq:savedFR.freq??3,auto:savedFR.auto??true};}
  const bm=cal.pop*cal.abw/1000,day=bm*cal.fr/100;
  const fs=S.feed.filter(x=>x.pond===pid).sort((a,b)=>b.tgl.localeCompare(a.tgl)),tp=fs.reduce((a,x)=>a+x.kg,0),p=P(pid);
  const sold=S.sales.filter(x=>x.pond===pid).reduce((a,x)=>a+x.kg,0),gain=bio(c)+sold-p.jml*p.abw/1000,fcr=gain>0&&tp>0?tp/gain:null;
@@ -3806,12 +3962,12 @@ function vPakan(){if(!S.ponds.length)return noPond;if(!P(pid))pid=S.ponds[0].id;
   <div class="pond-picker-control"><select class="pond-picker-select" aria-label="Pilih kolam" onchange="setPond(this.value)">${opts(pid)}</select><span class="pond-picker-chevron">⌄</span></div>
  </div>
  <div class="card fr-calculator-card"><h2>Kalkulator FR (feeding rate)</h2><div class="mu">Pakan harian (kg) = Biomassa (kg) × FR (%) ; Biomassa = populasi × bobot rata-rata (g) ÷ 1000</div><div class="g" style="margin-top:10px">
- <div><label>Populasi (ekor)<input type="number" value="${cal.pop}" oninput="cal.pop=+this.value;calc()"></label></div>
- <div><label>Bobot rata-rata (g)<input type="number" step="any" value="${cal.abw}" oninput="cal.abw=+this.value;if(cal.auto)cal.fr=frGuide(cal.abw);calc(true)"></label></div>
- <div><label>FR (% biomassa/hari)<input id="fr" type="number" step="any" value="${cal.fr}" oninput="cal.fr=+this.value;cal.auto=false;calc()"></label></div>
- <div><label>Frekuensi pakan/hari<input type="number" min="1" value="${cal.freq}" oninput="cal.freq=+this.value;calc()"></label></div></div>
+ <div><label>Populasi (ekor)<input type="number" value="${cal.pop}" oninput="cal.pop=+this.value;persistFRDraft();calc()"></label></div>
+ <div><label>Bobot rata-rata (g)<input type="number" step="any" value="${cal.abw}" oninput="cal.abw=+this.value;if(cal.auto)cal.fr=frGuide(cal.abw);persistFRDraft();calc(true)"></label></div>
+ <div><label>FR (% biomassa/hari)<input id="fr" type="number" step="any" value="${cal.fr}" oninput="cal.fr=+this.value;cal.auto=false;persistFRDraft();calc()"></label></div>
+ <div><label>Frekuensi pakan/hari<input type="number" min="1" value="${cal.freq}" oninput="cal.freq=+this.value;persistFRDraft();calc()"></label></div></div>
  <div class="res" id="res">${resHtml(bm,day)}</div><details class="fr-guide"><summary>Acuan FR ikan nila</summary><div class="fr-guide-grid"><span>&lt;5 g <b>8%</b></span><span>5–20 g <b>6%</b></span><span>20–50 g <b>4%</b></span><span>50–100 g <b>3%</b></span><span>100–250 g <b>2,5%</b></span><span>&gt;250 g <b>2%</b></span></div><p>Sesuaikan dengan nafsu makan, kadar protein pakan, dan kondisi air.</p></details>
- <div class="fr-note-area"><button type="button" class="p fr-log-btn" onclick="document.getElementById('feedLogCard')?.scrollIntoView({behavior:'smooth',block:'center'})">Catat Pakan</button></div></div>
+ <div class="fr-note-area"><button type="button" class="p fr-log-btn" onclick="hCatatPakanFR(this)">Catat Pakan Hari Ini</button><div class="mu" style="margin-top:7px">Sekali ditekan, total pakan harian hasil kalkulator langsung dicatat untuk kolam dan tanggal hari ini.</div></div></div>
  <div class="card"><h2>Sampling bobot</h2><form onsubmit="return sub(event,'samp')"><input type="hidden" name="pond" value="${pid}"><div class="g">${inp('Tanggal','tgl','date',`value="${today()}"`)}${inp('Bobot rata-rata (g)','abw','number','step="any" min="0"')}${inp('Populasi hidup (ekor)','pop','number','min="0"')}</div><button class="p">Simpan sampling</button></form>
  ${S.samp.filter(x=>x.pond===pid).sort((a,b)=>b.tgl.localeCompare(a.tgl)).slice(0,5).map(x=>`<div class="row"><div>${x.tgl} · ${f(x.abw)} g · ${f(x.pop)} ekor</div><div class="record-actions"><button class="edit-btn" onclick="editRecord('samp','${x.id}')">Edit</button><button class="x" onclick="del('samp','${x.id}')">Hapus</button></div></div>`).join('')}</div>
  <div class="card" id="feedLogCard" style="scroll-margin-top:90px"><h2>Catatan operasional harian</h2><form class="fish-daily-form" onsubmit="return sub(event,'feed')"><input type="hidden" name="pond" value="${pid}"><div class="g">${inp('Tanggal','tgl','date',`value="${today()}"`)}${inp('Pakan diberikan (kg)','kg','number','step="any" min="0"')}${inp('Angka kematian hari ini (ekor)','mati','number','min="0" value="0"')}${inp('Catatan kematian / penyebab','catatanMati','text','placeholder="Contoh: 3 ekor, diduga stres..."')}</div><button class="p">Simpan catatan harian</button></form>
@@ -3833,7 +3989,7 @@ function vJual(){if(!S.ponds.length)return noPond;const tk=S.sales.reduce((a,x)=
  <div class="card"><h2>Riwayat penjualan</h2>${S.sales.length?[...S.sales].sort((a,b)=>b.tgl.localeCompare(a.tgl)).map(x=>`<div class="row"><div><b>${rp(x.kg*x.harga)}</b> · ${f(x.kg)} kg × ${rp(x.harga)}<div class="mu">${x.tgl} · ${esc(P(x.pond)?.nama||'-')} · ${esc(x.buyer)}</div></div><div class="record-actions"><button class="edit-btn" onclick="editRecord('sales','${x.id}')">Edit</button><button class="x" onclick="del('sales','${x.id}')">Hapus</button></div></div>`).join(''):'<div class="mu">Belum ada penjualan.</div>'}</div>`}
 const RULE={suhu:[['Suhu (°C)',v=>v>=26&&v<=32?0:v>=24&&v<=34?1:2]],ph:[['pH',v=>v>=6.5&&v<=8.5?0:v>=6&&v<=9?1:2]],nh3:[['Amonia TAN (mg/L)',v=>v<1?0:v<=2?1:2]],no2:[['Nitrit (mg/L)',v=>v<1?0:v<=3?1:2]],flok:[['Flok (mL/L)',v=>v>=5&&v<=30?0:v<=50?1:2]]};
 const cls=['ok','wn','bad'];
-const badges=w=>Object.keys(RULE).filter(k=>w[k]!=null&&w[k]!==''&&!isNaN(+w[k])).map(k=>`<span class="bx ${cls[RULE[k][0][1](+w[k])]}">${RULE[k][0][0].split(' ')[0]} ${f(+w[k])}</span>`).join('')||'<span class="mu">Tidak ada parameter kualitas air yang diukur.</span>';
+const badges=w=>Object.keys(RULE).map(k=>`<span class="bx ${cls[RULE[k][0][1](w[k])]}">${RULE[k][0][0].split(' ')[0]} ${f(w[k])}</span>`).join('');
 function filterWaterHistory(pondId){
  const groups=document.querySelectorAll('[data-water-group]');
  groups.forEach(el=>{el.style.display=(pondId==='all'||el.dataset.waterGroup===pondId)?'':'none'});
@@ -3867,8 +4023,8 @@ function vAir(){if(!S.ponds.length)return noPond;
  }).join('');
  return `<div class="card water-entry-card"><div class="water-entry-title"><div><h2>Monitoring Kualitas Air</h2><span>Catat kondisi dan perawatan kolam</span></div><span class="water-entry-mark">BIOFLOK</span></div><form class="fish-water-form water-monitor-form" onsubmit="return sub(event,'water')">
  <section class="water-form-section"><div class="water-section-title"><span>01</span> Identitas monitoring</div><div class="g">${pondSel('pond')}${inp('Tanggal','tgl','date',`value="${today()}"`)}</div></section>
- <section class="water-form-section"><div class="water-section-title"><span>02</span> Parameter kualitas air</div><div class="g">${Object.keys(RULE).map(k=>optInp(RULE[k][0][0],k,'number','step="any" min="0"')).join('')}</div></section>
- <section class="water-form-section"><div class="water-section-title"><span>03</span> Perawatan kolam</div><div class="g">${extra.map(([k,l,t])=>k==='antibiotik'?optInp(l,k,t,'placeholder="Ketik kode, contoh: nbacc" list="water-treatment-suggestions" oninput="expandWaterTreatmentShortcut(this)" autocomplete="off"'):optInp(l,k,t,t==='number'?'step="any" min="0"':'placeholder="Isi jenis / keterangan"')).join('')}</div></section>
+ <section class="water-form-section"><div class="water-section-title"><span>02</span> Parameter kualitas air</div><div class="g">${Object.keys(RULE).map(k=>inp(RULE[k][0][0],k,'number','step="any"')).join('')}</div></section>
+ <section class="water-form-section"><div class="water-section-title"><span>03</span> Perawatan kolam</div><div class="g">${extra.map(([k,l,t])=>k==='antibiotik'?inp(l,k,t,'placeholder="Ketik kode, contoh: nbacc" list="water-treatment-suggestions" oninput="expandWaterTreatmentShortcut(this)" autocomplete="off"'):inp(l,k,t,t==='number'?'step="any" min="0"':'placeholder="Isi jenis / keterangan"')).join('')}</div></section>
  <datalist id="water-treatment-suggestions"><option value="BACILLUS POWDER 7 g + KULTURAN DENIFIT 1 L"></option></datalist>
  <button class="p water-save-btn">Simpan Monitoring</button></form></div>
  <div class="card"><div class="hrow"><h2>Riwayat parameter &amp; perawatan</h2><span class="bx ok">${S.water.length} catatan</span></div>
@@ -3919,7 +4075,7 @@ function hAlerts(al){hLatest().forEach(x=>{const n=esc(x.unit);Object.keys(HP).f
  if(hon()&&S.hidro.length)HT.forEach(t=>{const d=hDue(t[0]);if(d.st>0)al.push([d.st>1?1:0,`Hidroponik: ${t[1]} \u2014 ${d.txt}`])})}
 function hChart(){const k=ch.hp,ser=hUnits().map((u,i)=>({n:u,c:PAL[i%6],pts:S.hidro.filter(x=>x.unit===u&&x[k]!=null&&x[k]!=='').map(x=>[x.tgl,+x[k]])}));
  return `<div class="card"><h2>Grafik kualitas air hidroponik</h2>${S.hidro.length?chips(Object.keys(HP).map(q=>[q,HP[q].n]),k,'setHp')+chart(ser,{band:HB[k],leg:1})+'<div class="mu">Area berwarna = rentang ideal (acuan umum sayuran daun).</div>':'<div class="mu">Belum ada data. Catat di menu Hidroponik.</div>'}</div>`}
-function charts(){const water=S.ponds.map((p,i)=>({n:p.nama,c:PAL[i%6],pts:S.water.filter(w=>w.pond===p.id&&w[ch.pm]!=null&&w[ch.pm]!==''&&!isNaN(+w[ch.pm])).map(w=>[w.tgl,+w[ch.pm]])})),grow=S.ponds.map((p,i)=>({n:p.nama,c:PAL[i%6],pts:[[p.tgl,+p.abw]].concat(S.samp.filter(x=>x.pond===p.id).map(x=>[x.tgl,+x.abw]))}));
+function charts(){const water=S.ponds.map((p,i)=>({n:p.nama,c:PAL[i%6],pts:S.water.filter(w=>w.pond===p.id).map(w=>[w.tgl,+w[ch.pm]])})),grow=S.ponds.map((p,i)=>({n:p.nama,c:PAL[i%6],pts:[[p.tgl,+p.abw]].concat(S.samp.filter(x=>x.pond===p.id).map(x=>[x.tgl,+x.abw]))}));
  return `<div class="card"><h2>Grafik kualitas air bioflok</h2>${chips(PM,ch.pm,'setPm')}${chart(water,{band:RANGE[ch.pm],leg:1})}<div class="mu">Area berwarna = rentang ideal.</div></div>
  <div class="card"><h2>Pertumbuhan bobot ikan (g)</h2>${chart(grow,{leg:1})}</div>
  <div class="card"><h2>Pakan harian (kg)</h2>${chart([{n:'Pakan',c:PAL[0],pts:sum(S.feed,'tgl',x=>x.kg)}],{bar:1})}</div>
@@ -3929,20 +4085,50 @@ function setHs(k){hs=k;writeRoute();render()}function setHd(v){hd=+v;render()}fu
 function hTog(){if(ro)return;S.cfg.hnotif=!hon();save();render()}
 function hDone(k){if(ro)return;(S.cfg.hdone||(S.cfg.hdone={}))[k]=today();save();render()}
 function hTick(k){if(k==='harian'){const e=document.getElementById('hform');if(e)e.scrollIntoView({behavior:'smooth'});return}if(ro)return;const d=S.cfg.hdone||(S.cfg.hdone={});if(hDue(k).st===0&&d[k]===today())delete d[k];else d[k]=today();save();render()}
-function hkUpd(){const a=hk.k>0?Math.max(0,hk.vol*(hk.target-hk.awal)/hk.k):0,w=hk.tg>0?hk.vol2*(hk.cur/hk.tg-1):0,e=$('#hkA'),b=$('#hkB'),c=$('#hkC');
- if(e)e.innerHTML=`Larutan A <b>${f(a)} ml</b> + Larutan B <b>${f(a)} ml</b><div class="mu">untuk ${f(hk.vol)} L air, dari ${f(hk.awal)} ke ${f(hk.target)} ppm</div>`;
- if(b)b.innerHTML=w>0?`Tambahkan air bersih <b>${f(w)} L</b><div class="mu">${f(hk.cur)} \u2192 ${f(hk.tg)} ppm</div>`:'TDS sudah sama atau di bawah target, tidak perlu pengenceran.';
- if(c)c.innerHTML=`${f(hk.ec)} mS/cm \u2248 <b>${f(Math.round(hk.ec*hk.sc))} ppm</b> (skala ${hk.sc})`}
+function hkUpd(){
+ const delta=Math.max(0,Number(hk.target)-Number(hk.awal));
+ const dose=Number(hk.k)>0&&Number(hk.vol)>0?Number(hk.vol)*delta/Number(hk.k):0;
+ const water=Number(hk.tg)>0&&Number(hk.vol2)>0&&Number(hk.cur)>Number(hk.tg)?Number(hk.vol2)*(Number(hk.cur)/Number(hk.tg)-1):0;
+ const a=$('#hkA'),b=$('#hkB'),c=$('#hkC');
+ if(a){
+  const valid=Number(hk.vol)>0&&Number(hk.k)>0&&Number(hk.target)>=Number(hk.awal);
+  a.innerHTML=`<div class="fr-result-layout hydro-result-layout">
+   <div class="fr-main-result"><div class="fr-result-kicker">DOSIS AB MIX YANG DIBUTUHKAN</div><div class="fr-result-number">${valid?f(dose):'—'} <span>ml</span></div><div class="fr-result-grams">${valid?'masing-masing untuk Larutan A dan Larutan B':'Periksa kembali nilai input'}</div></div>
+   <div class="fr-result-side">
+    <div class="fr-result-metric"><span>Volume tandon</span><b>${f(hk.vol)} L</b></div>
+    <div class="fr-result-metric"><span>TDS awal</span><b>${f(hk.awal)} ppm</b></div>
+    <div class="fr-result-metric"><span>Target TDS</span><b>${f(hk.target)} ppm</b></div>
+    <div class="fr-feed-dose"><span>TAKARAN CAMPURAN</span><b>${valid?`A ${f(dose)} ml + B ${f(dose)} ml`:'Input belum valid'}</b></div>
+   </div></div>
+   <div class="mu hydro-calc-status">${!valid?'Isi volume, target, dan kenaikan ppm dengan angka yang benar.':delta===0?'TDS awal sudah mencapai target; tidak perlu menambahkan AB Mix.':`Perkiraan kenaikan TDS: ${f(delta)} ppm. Tambahkan Larutan A dan B dengan takaran yang sama secara terpisah.`}</div>`;
+ }
+ if(b){
+  const valid=Number(hk.vol2)>0&&Number(hk.tg)>0&&Number(hk.cur)>0;
+  b.innerHTML=`<div class="fr-result-layout hydro-result-layout">
+   <div class="fr-main-result"><div class="fr-result-kicker">AIR BERSIH YANG DITAMBAHKAN</div><div class="fr-result-number">${valid?f(water):'—'} <span>L</span></div><div class="fr-result-grams">${valid?(water>0?'untuk menurunkan konsentrasi larutan':'tidak perlu pengenceran'):'Periksa kembali nilai input'}</div></div>
+   <div class="fr-result-side">
+    <div class="fr-result-metric"><span>Volume saat ini</span><b>${f(hk.vol2)} L</b></div>
+    <div class="fr-result-metric"><span>TDS saat ini</span><b>${f(hk.cur)} ppm</b></div>
+    <div class="fr-result-metric"><span>Target TDS</span><b>${f(hk.tg)} ppm</b></div>
+    <div class="fr-feed-dose"><span>PERKIRAAN TDS SETELAH PENGENCERAN</span><b>${valid?`${f(hk.tg)} ppm`:'Input belum valid'}</b></div>
+   </div></div>
+   <div class="mu hydro-calc-status">${!valid?'Isi volume, TDS saat ini, dan target dengan angka lebih dari nol.':water>0?`Tambahkan sekitar ${f(water)} L air bersih secara bertahap, aduk, lalu ukur ulang TDS.`:'TDS saat ini sudah sama dengan atau lebih rendah dari target; tidak perlu menambahkan air untuk pengenceran.'}</div>`;
+ }
+ if(c)c.innerHTML=`${f(hk.ec)} mS/cm ≈ <b>${f(Math.round(hk.ec*hk.sc))} ppm</b> (skala ${hk.sc})`;
+}
 
 /* SMART FARM CALENDAR HIDROPONIK — data disimpan bersama data akun Supabase */
-let hCalMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),hCalPick=today();
+let hCalMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),hCalPick=today(),hCalEditingId=null;
 const hCalTypes={semai:['Semai','#16a34a'],pindah:['Pindah Tanam','#0ea5e9'],nutrisi:['Pemberian Nutrisi','#f59e0b'],sampling:['Monitoring / Sampling','#a855f7'],panen:['Panen','#ef4444'],lainnya:['Kegiatan Lain','#64748b']};
 function hCalItems(){if(!Array.isArray(S.hidroCal))S.hidroCal=[];return S.hidroCal}
 function hCalDate(d){return new Date(d+'T12:00:00')}
 function hCalFmt(d){return hCalDate(d).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}
 function hCalMove(n){hCalMonth=new Date(hCalMonth.getFullYear(),hCalMonth.getMonth()+n,1);render()}
-function hCalPickDay(d){hCalPick=d;render()}
-function hCalAdd(e){e.preventDefault();if(ro)return false;const f=e.target,task={id:uid(),date:f.date.value,type:f.type.value,title:f.title.value.trim(),crop:f.crop.value.trim(),note:f.note.value.trim(),time:f.time.value||'08:00',done:false};if(!task.date||!task.title)return false;hCalItems().push(task);save();hCalPick=task.date;render();return false}
+function hCalPickDay(d){hCalPick=d;hCalEditingId=null;render()}
+function hCalEdit(id){if(ro)return;const t=hCalItems().find(x=>String(x.id)===String(id));if(!t)return;hCalEditingId=String(id);hCalPick=t.date;hCalMonth=new Date(hCalDate(t.date).getFullYear(),hCalDate(t.date).getMonth(),1);render()}
+function hCalCancelEdit(){hCalEditingId=null;render()}
+function hCalDelete(id){if(ro)return;const t=hCalItems().find(x=>String(x.id)===String(id));if(!t)return;if(!confirm('Hapus kegiatan “'+(t.title||'')+'” dari kalender?'))return;S.hidroCal=hCalItems().filter(x=>String(x.id)!==String(id));if(hCalEditingId===String(id))hCalEditingId=null;save().then(()=>render()).catch(()=>{});}
+function hCalAdd(e){e.preventDefault();if(ro)return false;const f=e.target,id=hCalEditingId,old=id?hCalItems().find(x=>String(x.id)===id):null,task={id:old?old.id:uid(),date:f.date.value,type:f.type.value,title:f.title.value.trim(),crop:f.crop.value.trim(),note:f.note.value.trim(),time:f.time.value||'08:00',done:old?!!old.done:false};if(!task.date||!task.title)return false;if(old)Object.assign(old,task);else hCalItems().push(task);hCalEditingId=null;hCalPick=task.date;hCalMonth=new Date(hCalDate(task.date).getFullYear(),hCalDate(task.date).getMonth(),1);save().then(()=>render()).catch(()=>{});return false}
 function hCalToggle(id){if(ro)return;const t=hCalItems().find(x=>x.id===id);if(t)t.done=!t.done;save();render()}
 function hCalAuto(){
  if(ro)return;
@@ -3966,9 +4152,12 @@ function hSmartCalendar(){
  <div class="hcal-grid">${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x=>`<b class="hcal-week">${x}</b>`).join('')}${cells.map(d=>{if(!d)return '<span></span>';const tasks=all.filter(x=>x.date===d),isToday=d===today(),active=d===hCalPick;return `<button class="hcal-day${active?' selected':''}${isToday?' today':''}" onclick="hCalPickDay('${d}')"><span>${+d.slice(8)}</span><i>${[...new Set(tasks.map(x=>x.type))].slice(0,4).map(t=>`<em style="background:${hCalTypes[t]?.[1]||'#64748b'}"></em>`).join('')}</i></button>`}).join('')}</div>
  <div class="hcal-legend">${Object.entries(hCalTypes).map(([k,v])=>`<span><i style="background:${v[1]}"></i>${v[0]}</span>`).join('')}</div></section>
  <section class="hcal-agenda"><div class="hcal-agenda-head"><div><b>Agenda Kegiatan</b><div class="mu">${hCalFmt(hCalPick)}</div></div><span class="bx ok">${selected.length} kegiatan</span></div>
- ${selected.length?selected.map(t=>`<div class="hcal-task ${t.done?'completed':''}"><span class="hcal-task-icon" style="color:${hCalTypes[t.type]?.[1]||'#64748b'}">${ic(IC[t.type==='nutrisi'?'flask':t.type==='panen'?'basket':t.type==='sampling'?'chart':t.type==='pindah'?'refresh':'sprout'])}</span><div class="hcal-task-main"><b>${esc(t.title)}</b><small>${esc(t.crop||'Tanaman')} · ${t.time||'08:00'}${t.note?' · '+esc(t.note):''}</small></div><button class="hcal-check" onclick="hCalToggle('${t.id}')" aria-label="${t.done?'Batalkan selesai':'Tandai selesai'}">${t.done?'✓':'○'}</button></div>`).join(''):'<div class="hcal-empty">Belum ada kegiatan pada tanggal ini. Tambahkan kegiatan atau buat jadwal otomatis.</div>'}
+ ${selected.length?selected.map(t=>`<div class="hcal-task ${t.done?'completed':''}"><span class="hcal-task-icon" style="color:${hCalTypes[t.type]?.[1]||'#64748b'}">${ic(IC[t.type==='nutrisi'?'flask':t.type==='panen'?'basket':t.type==='sampling'?'chart':t.type==='pindah'?'refresh':'sprout'])}</span><div class="hcal-task-main"><b>${esc(t.title)}</b><small>${esc(t.crop||'Tanaman')} · ${t.time||'08:00'}${t.note?' · '+esc(t.note):''}</small></div><div class="hcal-task-actions"><button type="button" class="hcal-edit" onclick="hCalEdit('${t.id}')">Edit</button><button type="button" class="hcal-delete" onclick="hCalDelete('${t.id}')">Hapus</button><button class="hcal-check" onclick="hCalToggle('${t.id}')" aria-label="${t.done?'Batalkan selesai':'Tandai selesai'}">${t.done?'✓':'○'}</button></div></div>`).join(''):'<div class="hcal-empty">Belum ada kegiatan pada tanggal ini. Tambahkan kegiatan atau buat jadwal otomatis.</div>'}
  </section></div>
- <div class="hcal-bottom"><form class="hcal-form" onsubmit="return hCalAdd(event)"><h3>＋ Tambah Kegiatan</h3><div class="hcal-form-grid"><label>Tanggal<input name="date" type="date" value="${hCalPick}" required></label><label>Jenis kegiatan<select name="type">${Object.entries(hCalTypes).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></label><label>Nama kegiatan<input name="title" placeholder="Contoh: Cek EC dan pH" required></label><label>Tanaman / Instalasi<input name="crop" placeholder="Contoh: Pakcoy · NFT 1"></label><label>Waktu<input name="time" type="time" value="08:00"></label><label>Catatan<input name="note" placeholder="Catatan tambahan (opsional)"></label></div><button class="p" type="submit">Simpan Kegiatan</button></form>
+ <section class="hcal-history"><div class="hcal-agenda-head"><div><b>Riwayat Kegiatan Kalender</b><div class="mu">Semua kegiatan yang pernah ditambahkan, termasuk jadwal yang sudah selesai.</div></div><span class="bx ok">${all.length} kegiatan</span></div>
+ ${all.length?all.slice().sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||''))).map(t=>`<div class="hcal-history-row"><div class="hcal-history-dot" style="background:${hCalTypes[t.type]?.[1]||'#64748b'}"></div><div class="hcal-history-main"><b>${esc(t.title)}</b><small>${hCalFmt(t.date)} · ${t.time||'08:00'} · ${esc(t.crop||'Tanaman')} · ${t.done?'Selesai':'Belum selesai'}</small></div><div class="hcal-history-actions"><button type="button" class="hcal-edit" onclick="hCalEdit('${t.id}')">Edit</button><button type="button" class="hcal-delete" onclick="hCalDelete('${t.id}')">Hapus</button></div></div>`).join(''):'<div class="hcal-empty">Belum ada riwayat kegiatan.</div>'}
+ </section>
+ <div class="hcal-bottom"><form class="hcal-form" onsubmit="return hCalAdd(event)"><h3>${hCalEditingId?'✎ Edit Kegiatan':'＋ Tambah Kegiatan'}</h3>${(()=>{const t=hCalEditingId?hCalItems().find(x=>String(x.id)===hCalEditingId):null;return `<div class="hcal-form-grid"><label>Tanggal<input name="date" type="date" value="${t?.date||hCalPick}"></label><label>Jenis kegiatan<select name="type">${Object.entries(hCalTypes).map(([k,v])=>`<option value="${k}"${(t?.type||'semai')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label><label>Nama kegiatan<input name="title" value="${esc(t?.title||'')}" placeholder="Contoh: Cek EC dan pH"></label><label>Tanaman / Instalasi<input name="crop" value="${esc(t?.crop||'')}" placeholder="Contoh: Pakcoy · NFT 1"></label><label>Waktu<input name="time" type="time" value="${t?.time||'08:00'}"></label><label>Catatan<input name="note" value="${esc(t?.note||'')}" placeholder="Catatan tambahan (opsional)"></label></div>`})()}<div class="hcal-form-actions"><button class="p" type="submit">${hCalEditingId?'Simpan Perubahan':'Simpan Kegiatan'}</button>${hCalEditingId?'<button class="hcal-cancel" type="button" onclick="hCalCancelEdit()">Batal Edit</button>':''}</div></form>
  <aside class="hcal-ai"><div class="hcal-ai-title">${ic(IC.bulb)}<b>Asisten Jadwal BMF</b><span class="bx ok">Otomatis</span></div><p class="mu">Buat rancangan jadwal awal berdasarkan jenis tanaman dan tanggal mulai. Sesuaikan kembali dengan varietas, umur bibit, dan kondisi aktual di kebun.</p><label>Jenis tanaman<input id="hcaCrop" value="Pakcoy" placeholder="Nama tanaman"></label><label>Tanggal mulai budidaya<input id="hcaStart" type="date" value="${today()}"></label><button class="p" type="button" onclick="hCalAuto()">✦ Buat Jadwal Otomatis</button><small class="mu">Jadwal otomatis merupakan rekomendasi awal, bukan pengganti pengamatan tanaman.</small></aside></div>
  </div>`;
 }
@@ -3982,7 +4171,7 @@ function hStatus(c){const iss=c?Object.keys(HP).map(k=>({k,s:hst(k,c[k]),v:c[k]}
  ${c?`<div class="stp"><h3>${ic(IC.clip)}Rekomendasi Tindakan</h3><ol>${steps(m&&m.k,m&&m.s).map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')}</ol></div>`:''}</div>`}
 function hNotif(){return `<div class="card"><div class="hrow"><h2>${ic(IC.bell)}Notifikasi &amp; Pengingat</h2><div class="tgl${hon()?' on':''}" onclick="hTog()"></div></div>${HT.map(t=>{const d=hDue(t[0]);return `<div class="ck${d.st===0?' on':''}" onclick="hTick('${t[0]}')"><span class="bx2">${d.st===0?ic(IC.check):''}</span><div>${t[1]}${d.st?`<div class="mu" style="color:var(--${d.st>1?'bd2':'wn'})">${d.txt}</div>`:''}</div></div>`}).join('')}<div class="mu" style="margin-top:8px">${hon()?'Pengingat yang terlambat juga muncul di Peringatan dashboard.':'Pengingat dimatikan.'}</div></div>`}
 function hForm(){return `<div class="card" id="hform"><h2>${ic(IC.edit)}Catat Parameter Hidroponik</h2><form class="hydro-entry-form" onsubmit="return sub(event,'hidro')"><div class="g">
- <div><label>Instalasi / Bedeng<input name="unit" list="dlu" placeholder="Pakcoy NFT 1" required value="${esc(hu)}"></label><datalist id="dlu">${hUnits().map(u=>`<option value="${esc(u)}">`).join('')}</datalist></div>
+ <div><label>Instalasi / Bedeng<input name="unit" list="dlu" placeholder="Pakcoy NFT 1" value="${esc(hu)}"></label><datalist id="dlu">${hUnits().map(u=>`<option value="${esc(u)}">`).join('')}</datalist></div>
  ${inp('Tanggal','tgl','date',`value="${today()}"`)}<div><label>Jenis tanaman<input name="tanam" list="dlc" placeholder="Pakcoy"></label><datalist id="dlc">${['Pakcoy','Selada','Kangkung','Sawi','Bayam','Seledri'].map(u=>`<option value="${u}">`).join('')}</datalist></div>
  ${inp('pH','ph','number','step="any"')}${inp('TDS (ppm)','tds','number','step="any"')}<div><label>EC (mS/cm)<input name="ec" type="number" step="any"></label></div>${inp('Suhu air (\u00b0C)','suhu','number','step="any"')}</div><button class="p">Simpan Data</button></form></div>`}
 function hDeleteRecord(id){
@@ -4015,9 +4204,39 @@ function hAir(){const c=hCur(),us=hUnits(),k=ch.hp,ser=us.map((u,i)=>({n:u,c:PAL
 }
 function hNut(){return `<div class="hg2"><div class="card sc"><h2>Acuan EC / PPM per tanaman</h2><table><tr><th>Tanaman</th><th>EC (mS/cm)</th><th>PPM (skala 700)</th></tr>${CROPS.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table><div class="mu" style="margin-top:8px">Acuan umum; sesuaikan dengan petunjuk produk nutrisi dan fase pertumbuhan.</div></div>
  <div class="card"><h2>Konversi EC \u2194 PPM</h2><div class="g"><div><label>EC (mS/cm)<input type="number" step="any" value="${hk.ec}" oninput="hk.ec=+this.value;hkUpd()"></label></div><div><label>Skala<select onchange="hk.sc=+this.value;hkUpd()">${[500,640,700].map(v=>`<option${v===hk.sc?' selected':''}>${v}</option>`).join('')}</select></label></div></div><div class="res" id="hkC"></div><div class="mu" style="margin-top:8px">PPM = EC \u00d7 skala. Skala meter TDS berbeda-beda (500, 640, atau 700).</div></div></div>`}
-function hKal(){const i=(l,k)=>`<div><label>${l}<input type="number" step="any" value="${hk[k]}" oninput="hk.${k}=+this.value;hkUpd()"></label></div>`;
- return `<div class="hg2" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><div class="card"><h2>${ic(IC.calc)}Dosis AB Mix</h2><div class="g">${i('Volume tandon (L)','vol')}${i('TDS awal air (ppm)','awal')}${i('Target TDS (ppm)','target')}${i('Kenaikan TDS per 1 ml A + 1 ml B per liter (ppm)','k')}</div><div class="res" id="hkA"></div><div class="mu" style="margin-top:8px">Isi kenaikan TDS sesuai produk AB Mix kamu (lihat label atau uji dengan takaran kecil). Dosis (ml) = volume \u00d7 (target \u2212 awal) \u00f7 kenaikan per ml.</div></div>
- <div class="card"><h2>${ic(IC.drop)}Larutan terlalu pekat?</h2><div class="g">${i('Volume tandon (L)','vol2')}${i('TDS saat ini (ppm)','cur')}${i('Target TDS (ppm)','tg')}</div><div class="res" id="hkB"></div><div class="mu" style="margin-top:8px">Air tambahan (L) = volume \u00d7 (TDS saat ini \u00f7 target \u2212 1).</div></div></div>`}
+function hKal(){
+ const field=(label,key,unit='')=>`<div><label>${label}${unit?` (${unit})`:''}<input type="number" min="0" step="any" value="${hk[key]}" oninput="hk.${key}=this.value===''?'':Number(this.value);hkUpd()"></label></div>`;
+ return `<div class="card fr-calculator-card hydro-fr-card">
+  <h2>${ic(IC.calc)}Kalkulator Nutrisi AB Mix</h2>
+  <div class="mu">Hitung kebutuhan Larutan A dan B berdasarkan volume tandon, TDS awal, target TDS, dan hasil uji kenaikan ppm produk AB Mix.</div>
+  <div class="g" style="margin-top:12px">
+   ${field('Volume tandon','vol','L')}
+   ${field('TDS awal air','awal','ppm')}
+   ${field('Target TDS','target','ppm')}
+   ${field('Kenaikan TDS per 1 ml A + 1 ml B per liter','k','ppm')}
+  </div>
+  <div class="res hydro-result-box" id="hkA"></div>
+  <details class="fr-guide"><summary>Cara membaca hasil dosis AB Mix</summary><div class="hydro-guide-content">
+   <p>Dosis dihitung dari volume tandon × selisih target dan TDS awal ÷ kenaikan TDS hasil uji.</p>
+   <p>Hasil menampilkan takaran Larutan A dan Larutan B secara terpisah dengan jumlah ml yang sama. Tambahkan secara bergantian ke air, aduk hingga merata, lalu ukur kembali TDS.</p>
+   <p>Nilai kenaikan ppm harus berasal dari label produk atau uji takaran kecil pada AB Mix yang digunakan.</p>
+  </div></details>
+ </div>
+ <div class="card fr-calculator-card hydro-fr-card" style="margin-top:14px">
+  <h2>${ic(IC.drop)}Kalkulator Pengenceran TDS</h2>
+  <div class="mu">Hitung perkiraan jumlah air bersih yang perlu ditambahkan ketika larutan nutrisi terlalu pekat.</div>
+  <div class="g" style="margin-top:12px">
+   ${field('Volume larutan saat ini','vol2','L')}
+   ${field('TDS saat ini','cur','ppm')}
+   ${field('Target TDS','tg','ppm')}
+  </div>
+  <div class="res hydro-result-box" id="hkB"></div>
+  <details class="fr-guide"><summary>Rumus pengenceran</summary><div class="hydro-guide-content">
+   <p>Air tambahan (L) = volume larutan saat ini × (TDS saat ini ÷ target TDS − 1).</p>
+   <p>Hasil adalah perkiraan teoritis. Tambahkan air sedikit demi sedikit, aduk, dan ukur ulang TDS agar tidak melewati target.</p>
+  </div></details>
+ </div>`;
+}
 function hJad(){const bt=(t,fn)=>`<button class="x" style="background:var(--pr2);color:var(--pr)" onclick="${fn}">${t}</button>`;
  return `<div class="card sc"><h2>Jadwal Perawatan</h2><table><tr><th>Tugas</th><th>Periode</th><th>Terakhir</th><th>Status</th><th></th></tr>${HT.map(t=>{const d=hDue(t[0]);return `<tr><td>${t[1]}</td><td>${t[3]}</td><td>${d.l?fd(d.l):'-'}</td><td><span class="bx ${cls[d.st]}">${d.txt}</span></td><td>${t[0]==='harian'?bt('Catat',"setHs('air')"):bt('Tandai selesai',`hDone('${t[0]}')`)}</td></tr>`}).join('')}</table></div>`}
 function hRek(){const L=hLatest();return L.length?`<div class="hg2" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">${L.map(x=>{const iss=Object.keys(HP).map(k=>({k,s:hst(k,x[k])})).filter(i=>i.s);return `<div class="card"><h2>${esc(x.unit)}</h2><div class="mu" style="margin-bottom:8px">${esc(x.tanam||'')} \u00b7 ${fd(x.tgl)}</div>${iss.length?iss.map(i=>`<div class="stp" style="margin-bottom:10px"><h3>${HP[i.k].n} ${i.s>0?'terlalu tinggi':'terlalu rendah'} (${hv(i.k,x[i.k])}${HP[i.k].u})</h3><ol>${steps(i.k,i.s).map((t,j)=>`<li><i>${j+1}</i><span>${t}</span></li>`).join('')}</ol></div>`).join(''):`<div class="hal ok">${ic(IC.shield)}<div><b>Semua parameter normal</b>Pertahankan dan lanjutkan perawatan rutin.</div></div>`}</div>`}).join('')}</div>`:'<div class="card mu">Belum ada data. Catat parameter di tab Kualitas Air.</div>'}
@@ -4034,7 +4253,7 @@ const latestWaterForPond=id=>(S.water||[]).reduce((best,x)=>{
  return best;
 },null);
 const wLast=id=>latestWaterForPond(id);
-const wLvl=w=>{const vals=Object.keys(RULE).filter(k=>w[k]!=null&&w[k]!==''&&!isNaN(+w[k])).map(k=>RULE[k][0][1](+w[k]));return vals.length?Math.max(...vals):-1};
+const wLvl=w=>Math.max(...Object.keys(RULE).map(k=>RULE[k][0][1](w[k])));
 const ymd=ms=>new Date(ms-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 function adg(id){const p=P(id),pts=[{t:p.tgl,a:+p.abw}].concat(S.samp.filter(x=>x.pond===id).map(x=>({t:x.tgl,a:+x.abw}))).sort((a,b)=>a.t.localeCompare(b.t)),fi=pts[0],la=pts[pts.length-1],d=(new Date(la.t)-new Date(fi.t))/864e5;return pts.length>1&&d>0&&la.a>fi.a?(la.a-fi.a)/d:null}
 function harv(id){const c=cur(id),g=adg(id),tg=S.cfg.target;if(c.abw>=tg)return{t:'Siap panen',r:1};if(!g)return{t:'Butuh sampling'};const dd=Math.ceil((tg-c.abw)/g);return{t:dd+' hari ('+ymd(Date.now()+dd*864e5)+')',dd}}
@@ -4044,7 +4263,7 @@ function vDash(){if(!S.ponds.length)return '<div class="card mu">Belum ada kolam
  const rows=S.ponds.map(p=>{const c=cur(p.id),w=wLast(p.id),lv=w?wLvl(w):-1;return{p,c,w,lv,sr:p.jml?c.pop/p.jml*100:0,fr:bio(c)*frGuide(c.abw)/100,h:harv(p.id)}});
  const pop=rows.reduce((a,r)=>a+r.c.pop,0),abw=pop?rows.reduce((a,r)=>a+r.c.pop*r.c.abw,0)/pop:0,fr=rows.reduce((a,r)=>a+r.fr,0),td=S.feed.filter(x=>x.tgl===today()).reduce((a,x)=>a+x.kg,0),cnt=l=>rows.filter(r=>r.lv===l).length;
  const al=[];rows.forEach(r=>{const n=esc(r.p.nama);
-  if(r.w){Object.keys(RULE).forEach(k=>{const v=r.w[k];if(v==null||v===''||isNaN(+v))return;const l=RULE[k][0][1](+v);if(l>0)al.push([l,`${n}: ${RULE[k][0][0]} ${f(+v)} (${l>1?'bahaya':'waspada'})`])});const d=days(r.w.tgl);if(d>=3)al.push([1,`${n}: air belum dicek ${d} hari`])}else al.push([1,`${n}: belum ada data parameter air`]);
+  if(r.w){Object.keys(RULE).forEach(k=>{const l=RULE[k][0][1](r.w[k]);if(l>0)al.push([l,`${n}: ${RULE[k][0][0]} ${f(r.w[k])} (${l>1?'bahaya':'waspada'})`])});const d=days(r.w.tgl);if(d>=3)al.push([1,`${n}: air belum dicek ${d} hari`])}else al.push([1,`${n}: belum ada data parameter air`]);
   if(r.sr<80)al.push([r.sr<70?2:1,`${n}: SR ${f(r.sr)}% (hidup ${f(r.c.pop)} dari ${f(r.p.jml)} ekor)`]);
   const sd=days(r.c.tgl);if(sd>=14)al.push([1,`${n}: sampling terakhir ${sd} hari lalu`]);if(r.h.r)al.push([0,`${n}: bobot sudah mencapai target panen`])});
  al.sort((a,b)=>b[0]-a[0]);
@@ -4627,11 +4846,13 @@ const tFeedToday=()=>tData().pakan.filter(x=>x.tanggal===tToday()).reduce((n,x)=
 const tAvgWeight=()=>{const a=tData().produksi.filter(x=>tNum(x.bobot)>0);return a.length?a.reduce((n,x)=>n+tNum(x.bobot),0)/a.length:0};
 function tSave(){return save().catch(e=>{alert('Data peternakan gagal disimpan ke Supabase: '+(e.message||e));throw e})}
 function tAdd(kind,form){
- const e=form; if(!e.reportValidity())return false;
+ const e=form;
  const d=Object.fromEntries(new FormData(e).entries());
+ const meaningful=Object.entries(d).some(([k,v])=>!['tanggal','date','kandang'].includes(k)&&String(v??'').trim()!=='');
+ if(!meaningful){banner('Isi minimal satu kolom sebelum menyimpan catatan.','wn');return false}
  d.id=tId();
  const numeric=['kapasitas','populasi','jumlah','bobot','berat','stok','biaya','suhu','kelembapan','amonia','mortalitas','produksi','target'];
- for(const k of numeric)if(d[k]!==undefined)d[k]=d[k]===''?0:Number(d[k]);
+ for(const k of numeric)if(d[k]!==undefined)d[k]=d[k]===''?null:Number(d[k]);
  const data=tData();data[kind].push(d);
  if(kind==='aktivitas'){
   const pen=data.kandang.find(k=>k.id===d.kandang);
@@ -4646,7 +4867,7 @@ function tCard(label,value,icon,sub=''){return `<div class="tc-stat"><span>${ico
 function tEmpty(text){return `<div class="tc-empty">${text}</div>`}
 function tTable(rows,cols,kind){if(!rows.length)return tEmpty('Belum ada catatan. Tambahkan data melalui formulir di atas.');return `<div class="tc-table-wrap"><table class="tc-table"><thead><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th>Aksi</th></tr></thead><tbody>${rows.slice().reverse().map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c[0]]??'—')}</td>`).join('')}<td><div class="record-actions"><button class="edit-btn" onclick="editRecord('ternak:${kind}','${r.id}')">Edit</button><button class="tc-del" onclick="tDelete('${kind}','${r.id}')">Hapus</button></div></td></tr>`).join('')}</tbody></table></div>`}
 function tForm(title,kind,fields,button='Simpan Data'){
- return `<section class="tc-panel"><h3>${title}</h3><form class="tc-form" onsubmit="return tAdd('${kind}',this)">${fields.map(f=>`<label>${f.label}${f.required===false?'':' *'}${f.type==='select'?`<select name="${f.name}" ${f.required===false?'':'required'}>${f.options}</select>`:`<input name="${f.name}" type="${f.type||'text'}" ${f.placeholder?`placeholder="${f.placeholder}"`:''} ${f.required===false?'':'required'} ${f.min!==undefined?`min="${f.min}"`:''} ${f.step?`step="${f.step}"`:''} ${f.value?`value="${f.value}"`:''}>`}</label>`).join('')}<button class="tc-submit" type="submit">＋ ${button}</button></form></section>`;
+ return `<section class="tc-panel"><h3>${title}</h3><form class="tc-form" onsubmit="return tAdd('${kind}',this)">${fields.map(f=>`<label>${f.label}${f.type==='select'?`<select name="${f.name}" >${f.options}</select>`:`<input name="${f.name}" type="${f.type||'text'}" ${f.placeholder?`placeholder="${f.placeholder}"`:''}  ${f.min!==undefined?`min="${f.min}"`:''} ${f.step?`step="${f.step}"`:''} ${f.value?`value="${f.value}"`:''}>`}</label>`).join('')}<button class="tc-submit" type="submit">＋ ${button}</button></form></section>`;
 }
 function tHero(){return `<section class="tc-hero"><div><span class="tc-pill">♧ Tools Peternakan</span><h1>Monitoring &amp; Manajemen Peternakan</h1><p>Pantau populasi, kesehatan, pakan, lingkungan kandang, dan produksi ternak dalam satu sistem terpadu.</p></div><div class="tc-hero-art" aria-hidden="true"><span>🐔</span><span>🦆</span><span>🐐</span></div></section>`}
 function tTabs(){return `<nav class="tc-tabs">${ternakMenu.map(x=>`<button class="${ternakTab===x[0]?'active':''}" onclick="setTernakTab('${x[0]}')"><b>${x[1]}</b>${x[2]}</button>`).join('')}</nav>`}
@@ -4679,14 +4900,72 @@ function tRekomendasi(){const d=tData(),latest=d.lingkungan[d.lingkungan.length-
 function vTernak(){tData();return `<div class="tc-wrap">${tHero()}${tTabs()}${({dash:tDashboard,kandang:tKandang,pakan:tPakan,sehat:tSehat,lingkungan:tLingkungan,produksi:tProduksi,kalkulator:tKalkulator,rekomendasi:tRekomendasi}[ternakTab]||tDashboard)()}</div>`;}
 /* ================= END PETERNakan ================= */
 
-function render(){document.body.classList.toggle('on-home',site==='home');$('#nav').innerHTML=SITE.map(x=>`<a class="${x[0]===site?'on':''}" onclick="go('${x[0]}')">${x[1]}</a>`).join('');
+/* BMF AUTO-SAVE: ingat nilai terakhir setiap kolom per menu dan kolam */
+let bmfMemoryRestore=false,bmfMemorySaveTimer=null,bmfSkipCaptureOnce=false;
+function bmfCurrentMemoryContext(){return [site||'',typeof tab!=='undefined'?tab:'',typeof hs!=='undefined'?hs:'',typeof ternakTab!=='undefined'?ternakTab:'',typeof pid!=='undefined'?pid:''].join('|')}
+let bmfRenderedContext='';
+function bmfMemoryContext(){return bmfRenderedContext||bmfCurrentMemoryContext()}
+function bmfMemoryFieldKey(el,index){
+ const root=document.getElementById('v');
+ const form=el.closest('form');
+ let scope='';
+ if(form){const forms=[...root.querySelectorAll('form')];scope='form:'+forms.indexOf(form)+':'+(form.id||form.className||'form')}
+ else{const block=el.closest('.card,.tc-panel,section,details')||el.parentElement;const blocks=[...root.querySelectorAll('.card,.tc-panel,section,details')];scope='block:'+Math.max(0,blocks.indexOf(block))+':'+(block?.className||block?.tagName||'block')}
+ const label=el.closest('label');
+ const labelText=(label?.childNodes?Array.from(label.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join(' '):'').replace(/\s+/g,' ').trim();
+ const identity=el.name||el.id||labelText||('field-'+index);
+ const same=[...root.querySelectorAll('input,select,textarea')].filter(x=>{
+  if(x.type==='hidden'||['button','submit','reset'].includes(x.type))return false;
+  const xf=x.closest('form');
+  const xs=xf?'form:'+[...root.querySelectorAll('form')].indexOf(xf)+':'+(xf.id||xf.className||'form'):(()=>{const b=x.closest('.card,.tc-panel,section,details')||x.parentElement;return 'block:'+Math.max(0,[...root.querySelectorAll('.card,.tc-panel,section,details')].indexOf(b))+':'+(b?.className||b?.tagName||'block')})();
+  const xl=x.closest('label');const xt=(xl?.childNodes?Array.from(xl.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join(' '):'').replace(/\s+/g,' ').trim();
+  return xs===scope&&(x.name||x.id||xt||'')===identity;
+ });
+ return bmfMemoryContext()+'|'+scope+'|'+identity+'|'+same.indexOf(el);
+}
+function bmfCaptureFormMemory(){
+ const root=document.getElementById('v');if(!root||!S.formMemory)return;
+ [...root.querySelectorAll('input,select,textarea')].forEach((el,i)=>{
+  if(el.type==='hidden'||['button','submit','reset','password','file'].includes(el.type))return;
+  const key=bmfMemoryFieldKey(el,i);
+  S.formMemory[key]={value:el.type==='checkbox'||el.type==='radio'?el.checked:el.value,checked:!!el.checked,type:el.type||el.tagName.toLowerCase()};
+ });
+ try{localStorage.setItem('bmf-last-form-'+(currentUser?.id||'guest'),JSON.stringify(S.formMemory))}catch(e){}
+}
+function bmfRestoreFormMemory(){
+ const root=document.getElementById('v');if(!root||!S.formMemory)return;
+ bmfMemoryRestore=true;
+ try{
+  [...root.querySelectorAll('input,select,textarea')].forEach((el,i)=>{
+   if(el.type==='hidden'||['button','submit','reset','password','file'].includes(el.type))return;
+   if(site==='ikan'&&tab==='pakan'&&el.closest('.fr-calculator-card'))return;
+   const saved=S.formMemory[bmfMemoryFieldKey(el,i)];if(!saved)return;
+   if(el.type==='checkbox'||el.type==='radio')el.checked=!!saved.checked;
+   else if(saved.value!==undefined)el.value=String(saved.value);
+   el.dispatchEvent(new Event('input',{bubbles:true}));
+   el.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+ }finally{bmfMemoryRestore=false}
+}
+function bmfScheduleMemoryCloudSave(){
+ if(bmfMemoryRestore||!currentUser||ro)return;
+ clearTimeout(bmfMemorySaveTimer);
+ bmfMemorySaveTimer=setTimeout(async()=>{
+  if(!currentUser||ro)return;
+  try{const d=JSON.parse(JSON.stringify(S));const {error}=await sb.from('bmf_user_data').upsert({user_id:currentUser.id,data:d,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error}
+  catch(e){try{localStorage.setItem('bmf-last-form-'+(currentUser?.id||'guest'),JSON.stringify(S.formMemory||{}))}catch(_){};banner('Isian tersimpan di perangkat; sinkronisasi cloud tertunda','wn')}
+ },900);
+}
+document.addEventListener('input',e=>{if(e.target?.closest?.('#v')){bmfCaptureFormMemory();bmfScheduleMemoryCloudSave()}},true);
+document.addEventListener('change',e=>{if(e.target?.closest?.('#v')){bmfCaptureFormMemory();bmfScheduleMemoryCloudSave()}},true);
+function render(){if(bmfSkipCaptureOnce)bmfSkipCaptureOnce=false;else bmfCaptureFormMemory();document.body.classList.toggle('on-home',site==='home');$('#nav').innerHTML=SITE.map(x=>`<a class="${x[0]===site?'on':''}" onclick="go('${x[0]}')">${x[1]}</a>`).join('');
  document.querySelectorAll('#mobileDock [data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===site);b.setAttribute('aria-current',b.dataset.page===site?'page':'false')});
  const hm=site==='home'||site==='tentang',profile=site==='profile';$('#hm').style.display=hm?'block':'none';$('#v').style.display=hm?'none':'block';$('#bnw').style.display=(hm||profile)?'none':'block';$('#tabwrap').style.display='none';
- $('#v').className=profile?'wide profile-view':(site==='hidro'||site==='ikan'||site==='ternak')?'wide':site==='produk'?'wide product-page':'w';if(hm){$('#hm').innerHTML=site==='tentang'?vTentang():vHome();if(site==='home')bhAfter();return}if(profile){$('#v').innerHTML=vProfile();return}
+ $('#v').className=profile?'wide profile-view':(site==='hidro'||site==='ikan'||site==='ternak')?'wide':site==='produk'?'wide product-page':'w';if(hm){$('#hm').innerHTML=site==='tentang'?vTentang():vHome();bmfRenderedContext=bmfCurrentMemoryContext();if(site==='home')bhAfter();return}if(profile){$('#v').innerHTML=vProfile();bmfRenderedContext=bmfCurrentMemoryContext();bmfRestoreFormMemory();return}
  $('#tabs').innerHTML=TABS.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join('');
  const a=document.activeElement,ed=a&&a.tagName==='INPUT'&&a.type!=='hidden'&&a.closest&&a.closest('.g')&&!a.closest('form')&&a.closest('#res')===null;if(ed&&((site==='ikan'&&(tab==='pakan'||tab==='cn'))||(site==='hidro'&&(hs==='kal'||hs==='nut'))))return;
  $('#v').innerHTML=site==='ikan'?fishHero()+fishTabBar()+({dash:vDash,tebar:vTebar,growth:vGrowth,pakan:vPakan,jual:vJual,air:vAir,cn:vCN,rek:vFishRecommendations}[tab]||vDash)() :site==='hidro'?vHidro():site==='ternak'?vTernak():vProduk();
- if(site==='ikan'&&tab==='cn')cnUpd();if(site==='hidro')hkUpd();if(site==='produk')productRender()}
+ bmfRenderedContext=bmfCurrentMemoryContext();bmfRestoreFormMemory();if(site==='ikan'&&tab==='cn')cnUpd();if(site==='hidro')hkUpd();if(site==='produk')productRender()}
 site=vs();addEventListener('hashchange',()=>{site=vs();render()});
 init();
 </script>
@@ -4934,24 +5213,7 @@ init();
    try{
     const binary=atob(base64),bytes=new Uint8Array(binary.length);
     for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-    // Gemini dapat mengirim PCM mentah, bukan kontainer WAV. Bungkus PCM
-    // menjadi WAV PCM 16-bit agar dapat diputar lintas browser dan WebView.
-    const declaredMime=String(mimeType||'audio/wav').toLowerCase();
-    const hasWavHeader=bytes.length>=12&&bytes[0]===82&&bytes[1]===73&&bytes[2]===70&&bytes[3]===70&&bytes[8]===87&&bytes[9]===65&&bytes[10]===86&&bytes[11]===69;
-    let playableBytes=bytes,playableMime=mimeType||'audio/wav';
-    if(!hasWavHeader&&(declaredMime.includes('audio/l16')||declaredMime.includes('audio/pcm')||declaredMime.includes('application/octet-stream')||declaredMime.includes('audio/wav'))){
-     const rateMatch=declaredMime.match(/rate=(\\d+)/),sampleRate=rateMatch?Number(rateMatch[1]):24000;
-     const channelMatch=declaredMime.match(/channels=(\\d+)/),channels=channelMatch?Math.max(1,Number(channelMatch[1])):1;
-     const dataSize=bytes.length-(bytes.length%2),wav=new ArrayBuffer(44+dataSize),view=new DataView(wav);
-     const put=(offset,value)=>{for(let j=0;j<value.length;j++)view.setUint8(offset+j,value.charCodeAt(j))};
-     put(0,'RIFF');view.setUint32(4,36+dataSize,true);put(8,'WAVE');put(12,'fmt ');
-     view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channels,true);
-     view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*channels*2,true);
-     view.setUint16(32,channels*2,true);view.setUint16(34,16,true);put(36,'data');view.setUint32(40,dataSize,true);
-     new Uint8Array(wav,44,dataSize).set(bytes.subarray(0,dataSize));
-     playableBytes=new Uint8Array(wav);playableMime='audio/wav';
-    }
-    const blob=new Blob([playableBytes],{type:playableMime});
+    const blob=new Blob([bytes],{type:mimeType||'audio/wav'});
     activeAudioUrl=URL.createObjectURL(blob);
     const audio=new Audio(activeAudioUrl);activeAudio=audio;
     audio.onplaying=()=>{if(myToken===playbackToken)setStatus('BMF-AI sedang berbicara · mikrofon dijeda',true)};
