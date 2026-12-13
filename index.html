@@ -5097,6 +5097,7 @@ init();
   }
   // Tetap muat daftar suara lokal untuk kompatibilitas browser lama.
   try{speechEngine?.getVoices()}catch{}
+   try{if(speechEngine&&'SpeechSynthesisUtterance' in window){const u0=new SpeechSynthesisUtterance(' ');u0.volume=0;speechEngine.speak(u0)}}catch{}
   if(!AudioContextClass&&!('Audio' in window))throw new Error('Browser ini belum mendukung pemutaran audio.');
   return true;
  }
@@ -5495,11 +5496,22 @@ init();
  async function bmfGetCloudSpeech(textToSpeak){
   const clean=String(textToSpeak||'').trim();
   if(!clean)return {audioBase64:null,audioMimeType:'audio/wav'};
-  const {data,error}=await sb.functions.invoke('bmf-ai-gemini',{body:{speechText:clean}});
-  if(error)throw new Error(error.message||'Gagal menyiapkan audio konfirmasi');
-  if(data?.error)throw new Error(data.error);
-  if(!data?.audio_base64)throw new Error(data?.audio_error||'Audio Gemini tidak dikirim oleh model TTS.');
-  return {audioBase64:data.audio_base64,audioMimeType:data?.audio_mime_type||'audio/wav'};
+  let lastErr=null;
+  for(let attempt=0;attempt<3;attempt++){
+   if(attempt){setStatus('Menyiapkan suara AI… percobaan '+(attempt+1)+' dari 3',true);await new Promise(r=>setTimeout(r,attempt*1200))}
+   try{
+    const {data,error}=await sb.functions.invoke('bmf-ai-gemini',{body:{speechText:clean}});
+    if(error){
+     let m=error.message||'Gagal menyiapkan audio konfirmasi';
+     try{const b=await error.context.json();m=b?.error||b?.message||m}catch{}
+     throw new Error(m);
+    }
+    if(data?.error)throw new Error(data.error);
+    if(!data?.audio_base64)throw new Error(data?.audio_error||'Audio Gemini tidak dikirim oleh model TTS.');
+    return {audioBase64:data.audio_base64,audioMimeType:data?.audio_mime_type||'audio/wav'};
+   }catch(err){lastErr=err;console.warn('Gemini TTS percobaan '+(attempt+1)+':',err)}
+  }
+  throw lastErr||new Error('Audio Gemini tidak tersedia');
  }
  async function askAI(question){
   if(busy){note('Sebentar ya, aku masih menyelesaikan permintaan sebelumnya.');return}
@@ -5535,8 +5547,9 @@ init();
      await speakAnswer(answer,audioBase64,audioMimeType);
     }catch(ttsError){
      console.warn('BMF-AI response TTS:',ttsError);
-     note('Jawaban sudah tersimpan di chat, tetapi suara Gemini belum siap. Coba lagi sebentar.');
-     setStatus('Teks siap · audio Gemini belum tersedia');
+     note('Suara Gemini belum siap ('+String(ttsError&&ttsError.message||ttsError||'tidak diketahui').slice(0,160)+'). Memakai suara perangkat sementara.');
+     setStatus('Audio Gemini belum tersedia · memakai suara perangkat',true);
+     try{await playBrowserSpeech(answer)}catch(e){console.warn('Suara perangkat:',e)}
     }
    }else setStatus('Siap membantu · data tersinkron sesuai catatan');
   }catch(err){
