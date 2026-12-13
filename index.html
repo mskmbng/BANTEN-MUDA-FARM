@@ -1784,6 +1784,12 @@ input[type="date"]{display:block;width:100%;min-width:0;max-width:100%;height:44
 .bmv-msg.ai{align-self:flex-start;background:white;border:1px solid #e2eee6;border-bottom-left-radius:5px;color:#244333}
 .bmv-msg.user{align-self:flex-end;background:#e0f4e7;color:#16472b;border-bottom-right-radius:5px}
 .bmv-msg.note{align-self:center;max-width:100%;background:#fff8e7;color:#80602a;font-size:11px;text-align:center}
+.bmv-msg.bmv-confirm{max-width:94%;padding:0;overflow:hidden;background:#fff;border:1px solid #b9dfc5;border-radius:16px;border-bottom-left-radius:5px;box-shadow:0 5px 16px rgba(20,100,50,.07)}
+.bmv-confirm-head{display:flex;align-items:center;gap:8px;padding:11px 13px;background:#edf8f0;color:#176b3b;font-weight:800;font-size:13px}
+.bmv-confirm-head .check{width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:#d4f0dc;color:#087a3b;font-size:15px;flex:none}
+.bmv-confirm-body{padding:11px 13px;color:#244333;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.bmv-confirm-foot{padding:8px 13px;border-top:1px solid #e5f1e8;color:#39724e;font-size:10px;font-weight:700}
+
 .bmv-empty{margin:auto;text-align:center;max-width:260px;color:#65796d;font-size:13px;line-height:1.6}.bmv-empty b{display:block;color:#16472b;font-size:17px;margin-bottom:7px}
 .bmv-controls{padding:13px 15px 15px;border-top:1px solid #e7f0ea;background:#fff}
 #bmvTalk{width:100%;border:0;border-radius:14px;background:linear-gradient(100deg,#087a3b,#16a052);color:#fff;padding:13px 16px;font-weight:750;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px}
@@ -3937,6 +3943,7 @@ async function hCatatPakanFR(button){
   const confirmed=S.feed.some(x=>String(x.id)===String(record.id)&&String(x.pond)===kolamAktif&&String(x.tgl)===String(tanggal));
   if(!confirmed)throw new Error('Catatan tidak ditemukan setelah proses penyimpanan.');
   persistFRDraft();
+  if(tab==='pakan')render();
   const namaKolam=P(pid)?.nama||'kolam';
   banner(`Berhasil disimpan: ${f(kg*1000)} gram untuk ${namaKolam} pada ${tanggal}.`,'ok');
   if(button){button.disabled=false;button.textContent='Pakan Tercatat Hari Ini';}
@@ -5022,6 +5029,17 @@ init();
  const speechEngine=window.speechSynthesis||null;
  const setStatus=(s,live=false)=>{status.textContent=s;dot.classList.toggle('live',!!live)};
  function addMsg(who,txt){const empty=msgs.querySelector('.bmv-empty');if(empty)empty.remove();const d=document.createElement('div');d.className='bmv-msg '+who;d.textContent=txt;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
+ function addConfirmationMsg(txt){
+  const empty=msgs.querySelector('.bmv-empty');if(empty)empty.remove();
+  const d=document.createElement('section');d.className='bmv-msg bmv-confirm';d.setAttribute('role','status');d.setAttribute('aria-live','polite');
+  const head=document.createElement('div');head.className='bmv-confirm-head';
+  const check=document.createElement('span');check.className='check';check.textContent='✓';
+  const title=document.createElement('span');title.textContent='Berhasil dicatat dan disimpan';
+  head.append(check,title);
+  const body=document.createElement('div');body.className='bmv-confirm-body';body.textContent=txt;
+  const foot=document.createElement('div');foot.className='bmv-confirm-foot';foot.textContent='Tersimpan ke akun BMF · Riwayat dapat diperiksa di modul terkait';
+  d.append(head,body,foot);msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;
+ }
  function note(txt){addMsg('note',txt)}
  function bmfGreetingName(){
   const profileName=String(S?.profile?.name||'').trim();
@@ -5414,44 +5432,65 @@ init();
  function bmfFriendlyInstruction(){
   return `\\n\\nGAYA BMF-AI: Kamu asisten operasional Banten Muda Farm. Gunakan bahasa Indonesia yang hangat, santai, sopan, luwes, dan tidak monoton. Panggil pengguna ${bmfGreetingName()} secara wajar, jangan di setiap kalimat. Variasikan pembuka, hindari terus mengulang “Berdasarkan data”. Boleh gunakan frasa natural seperti “Siap, aku cek dulu ya”, “Oke, ini catatannya”, “Nah, dari data kolam...”. Jawab ringkas dan praktis. Sebut nama kolam, periode/tanggal, satuan, dan sumber catatan saat memberi angka. Jangan mengarang data atau mengklaim sensor real-time. Jika data tidak ada, jelaskan dengan ramah.`;
  }
+ function bmfFeedPlanForPond(pond){
+  const saved=S.frCalcByPond?.[pond.id]||{};
+  const live=(cal&&String(cal.pond)===String(pond.id))?cal:null;
+  const base=cur(pond.id)||{};
+  const pop=Number(live?.pop??saved.pop??base.pop??0);
+  const abw=Number(live?.abw??saved.abw??base.abw??0);
+  const fr=Number(live?.fr??saved.fr??frGuide(abw));
+  const freq=Number(live?.freq??saved.freq??3);
+  const biomass=pop*abw/1000;
+  const dailyKg=biomass*fr/100;
+  return {pop,abw,fr,freq,biomass,dailyKg,perFeedKg:dailyKg/Math.max(1,freq)};
+ }
  function bmfIsFeedLogCommand(text){
   const q=bmfNormalizeWords(text);
   return /^(catat|rekam|simpan|tambahkan|input|masukkan)\b/.test(q)&&/\bpakan\b/.test(q);
  }
  function bmfFeedQuestionAnswer(text){
   const q=bmfNormalizeWords(text);
-  if(!/\bpakan\b/.test(q)||!/(berapa|total|jumlah|habis|terpakai|akumulasi)/.test(q))return null;
+  if(!/\bpakan\b/.test(q)||!/(berapa|total|jumlah|habis|terpakai|akumulasi|kebutuhan|butuh)/.test(q))return null;
   const pond=bmfPondFromSpeech(q);
-  if(!pond)return S.ponds.length?'Sebutkan nama kolamnya, misalnya “berapa total pakan Kolam 1”.':'Belum ada data kolam di akun ini.';
+  if(!pond)return S.ponds.length?'Sebutkan nama kolamnya, misalnya “berapa kebutuhan pakan hari ini Kolam 1”.':'Belum ada data kolam di akun ini.';
   const rows=S.feed.filter(x=>String(x.pond)===String(pond.id));
-  const kg=rows.reduce((a,x)=>a+Number(x.kg||0),0);
-  const grams=kg*1000;
-  const recent=[...rows].sort((a,b)=>String(b.tgl||'').localeCompare(String(a.tgl||''))).slice(0,3);
-  if(!rows.length){
-   const orphan=S.feed.filter(x=>!S.ponds.some(p=>String(p.id)===String(x.pond)));
-   if(orphan.length)return `Belum ada catatan pakan yang terhubung langsung dengan ${pond.nama}. Saya menemukan ${orphan.length} catatan dengan kode kolam lama yang tidak cocok dengan daftar kolam aktif. Saya tidak akan memasukkannya ke total ${pond.nama} sebelum pemilik datanya dipastikan.`;
-   return `Belum ada catatan pakan yang terhubung dengan ${pond.nama}. Silakan catat pemberian pakan terlebih dahulu.`;
+  const todayRows=rows.filter(x=>String(x.tgl)===String(today()));
+  const todayKg=todayRows.reduce((a,x)=>a+Number(x.kg||0),0);
+  const plan=bmfFeedPlanForPond(pond);
+  const isToday=/hari ini|sekarang|kebutuhan|butuh/.test(q);
+  if(isToday){
+   if(!(plan.pop>0&&plan.abw>0&&plan.fr>0&&plan.dailyKg>0)){
+    return `Aku belum bisa menghitung kebutuhan pakan hari ini untuk ${pond.nama}, karena data populasi, bobot rata-rata, atau FR pada kalkulator belum lengkap. Lengkapi kalkulator pakan kolam tersebut dulu ya.`;
+   }
+   const actual=todayRows.length?` Catatan aktual hari ini sudah tersimpan ${f(todayKg*1000)} gram (${f(todayKg)} kg).`:' Belum ada catatan pemberian pakan yang tersimpan untuk hari ini.';
+   return `Siap, aku cek kalkulator pakan terakhir ${pond.nama}. Kebutuhan pakan hari ini ${f(plan.dailyKg*1000)} gram (${f(plan.dailyKg)} kg), berdasarkan populasi ${f(plan.pop)} ekor, bobot rata-rata ${f(plan.abw)} gram, biomassa ${f(plan.biomass)} kg, dan FR ${f(plan.fr)}%. Jika dibagi ${f(plan.freq)} kali pemberian, takarannya sekitar ${f(plan.perFeedKg*1000)} gram setiap pemberian.${actual} Angka kalkulator adalah rekomendasi harian, sedangkan catatan aktual menunjukkan pakan yang benar-benar sudah diberikan.`;
   }
-  return `Berdasarkan ${rows.length} catatan yang tersimpan, total pakan ${pond.nama} adalah ${f(kg)} kg (${f(grams)} gram).`+(recent.length?` Catatan terbaru: ${recent.map(x=>`${x.tgl||'tanpa tanggal'} ${f(Number(x.kg||0)*1000)} gram`).join('; ')}.`:'');
+  const kg=rows.reduce((a,x)=>a+Number(x.kg||0),0),grams=kg*1000;
+  const recent=[...rows].sort((a,b)=>String(b.tgl||'').localeCompare(String(a.tgl||''))).slice(0,3);
+  if(!rows.length)return `Belum ada catatan pakan yang tersimpan untuk ${pond.nama}. Kalau ingin melihat kebutuhan hari ini, tanyakan “berapa kebutuhan pakan hari ini ${pond.nama}”.`;
+  return `Total seluruh catatan pakan ${pond.nama} adalah ${f(kg)} kg (${f(grams)} gram), dihitung dari ${rows.length} catatan tersimpan.`+(recent.length?` Catatan terbaru: ${recent.map(x=>`${x.tgl||'tanpa tanggal'} ${f(Number(x.kg||0)*1000)} gram`).join('; ')}.`:'');
  }
  async function bmfSaveFeedFromSpeech(text){
   if(ro)throw new Error('Akun sedang dalam mode hanya baca, jadi catatan tidak dapat disimpan.');
   if(!currentUser)throw new Error('Silakan login terlebih dahulu untuk menyimpan catatan.');
-  const pond=bmfPondFromSpeech(text),kg=bmfParseFeedAmount(text);
-  if(!pond)throw new Error('Nama kolam belum terbaca. Ucapkan nama kolam sesuai daftar, misalnya “catat pakan Kolam 1 200 gram”.');
-  if(!(kg>0))throw new Error('Jumlah pakan belum terbaca. Sebutkan angka dan satuannya, misalnya “200 gram” atau “0,2 kilogram”.');
-  const record={id:uid(),pond:pond.id,tgl:today(),kg,mati:0,catatanMati:''};
+  const pond=bmfPondFromSpeech(text);
+  if(!pond)throw new Error('Nama kolam belum terbaca. Ucapkan nama kolam sesuai daftar, misalnya “catat pakan hari ini Kolam 1”.');
+  let kg=bmfParseFeedAmount(text),source='jumlah yang kamu sebutkan';
+  if(!(kg>0)){
+   const plan=bmfFeedPlanForPond(pond);
+   if(!(plan.dailyKg>0&&Number.isFinite(plan.dailyKg)))throw new Error(`Jumlah pakan belum disebutkan dan kalkulator ${pond.nama} belum lengkap. Sebutkan gram/kg atau lengkapi kalkulator pakan terlebih dahulu.`);
+   kg=plan.dailyKg;source='hasil kalkulator pakan terakhir';
+  }
+  const tanggal=today();
+  const existing=S.feed.find(x=>String(x.pond)===String(pond.id)&&String(x.tgl)===String(tanggal));
+  if(existing)throw new Error(`Pakan ${pond.nama} untuk hari ini sudah tercatat ${f(Number(existing.kg||0)*1000)} gram. Tidak dibuat catatan kedua agar tidak dobel. Jika perlu, ubah melalui Riwayat Pakan.`);
+  const record={id:uid(),pond:pond.id,tgl:tanggal,kg,mati:0,catatanMati:source==='hasil kalkulator pakan terakhir'?'Dicatat melalui BMF-AI berdasarkan kalkulator pakan terakhir':''};
   S.feed.push(record);
   try{await save()}catch(e){S.feed=S.feed.filter(x=>x.id!==record.id);throw new Error('Catatan gagal disimpan ke Supabase: '+(e.message||'periksa koneksi'))}
   if(tab==='pakan')render();
-  const c=cur(pond.id),biomassa=bio(c),fr=frGuide(c.abw),kebutuhanHarian=biomassa*fr/100;
-  const frekuensi=cal?.pond===pond.id&&Number(cal.freq)>0?Number(cal.freq):3;
-  const perPemberian=kebutuhanHarian/frekuensi;
-  const tanggalLengkap=new Date(record.tgl+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
-  const detailBiomassa=biomassa>0?`Biomassa terkini ${f(biomassa)} kilogram, populasi ${f(c.pop)} ekor, dan bobot rata-rata ${f(c.abw)} gram. `:'Data biomassa belum lengkap, sehingga rekomendasi FR belum dapat dihitung. ';
-  const detailFR=biomassa>0?`FR acuan ${f(fr)} persen menghasilkan estimasi kebutuhan pakan harian ${f(kebutuhanHarian*1000)} gram. Dengan asumsi ${frekuensi} kali pemberian per hari, estimasi per pemberian ${f(perPemberian*1000)} gram. `:'';
-  const selisih=biomassa>0?`Jumlah yang dicatat ${kg*1000>=kebutuhanHarian*1000?'sama dengan atau melebihi':'lebih rendah dari'} estimasi satu kali pemberian berdasarkan pembagian tersebut. `:'';
-  return `Oke, data pakan ${pond.nama} sudah berhasil disimpan. Rincian pencatatan: tanggal ${tanggalLengkap}; jumlah pakan ${f(kg*1000)} gram atau ${f(kg)} kilogram. ${detailBiomassa}${detailFR}${selisih}Catatan ini adalah jumlah pakan yang kamu laporkan, sedangkan FR merupakan estimasi berdasarkan data populasi dan bobot rata-rata terakhir.`;
+  const plan=bmfFeedPlanForPond(pond);
+  const dateLabel=new Date(record.tgl+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  return `Berhasil disimpan ke akun untuk ${pond.nama}. Tanggal ${dateLabel}; pakan ${f(kg*1000)} gram (${f(kg)} kg), sumber jumlah: ${source}. ${plan.biomass>0?`Kalkulator terakhir: biomassa ${f(plan.biomass)} kg, FR ${f(plan.fr)}%, kebutuhan harian ${f(plan.dailyKg*1000)} gram, frekuensi ${f(plan.freq)} kali/hari atau sekitar ${f(plan.perFeedKg*1000)} gram per pemberian.`:''}`;
  }
  async function bmfGetCloudSpeech(textToSpeak){
   const clean=String(textToSpeak||'').trim();
@@ -5467,6 +5506,7 @@ init();
   busy=true;setStatus('BMF-AI sedang memproses…',true);
   try{
    let answer='',audioBase64=null,audioMimeType='audio/wav';
+   const isSaveCommand=bmfIsFeedLogCommand(question)||bmfIsMortalityCommand(question)||bmfIsSamplingCommand(question)||bmfIsWaterLogCommand(question);
    if(bmfIsFeedLogCommand(question))answer=await bmfSaveFeedFromSpeech(question);
    else if(bmfIsMortalityCommand(question))answer=await bmfSaveMortalityFromSpeech(question);
    else if(bmfIsSamplingCommand(question))answer=await bmfSaveSamplingFromSpeech(question);
@@ -5484,7 +5524,7 @@ init();
     }
    }
    history.push({role:'user',text:question},{role:'model',text:answer});history=history.slice(-12);
-   addMsg('ai',answer);
+   if(isSaveCommand)addConfirmationMsg(answer);else addMsg('ai',answer);
    if(voiceActive){
     // Jawaban teks langsung terlihat. Sambil audio dibuat, tampilkan status
     // agar tidak terasa aplikasi membeku. Tetap gunakan Gemini TTS, bukan suara laptop.
