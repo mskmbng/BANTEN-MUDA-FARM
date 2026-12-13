@@ -5018,6 +5018,7 @@ init();
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  let recognition=null,voiceActive=false,recognitionStarting=false,isSpeaking=false,busy=false,history=[],restartTimer=null,greetedThisOpen=false;
  let activeUtterance=null,activeAudio=null,activeAudioUrl=null,playbackToken=0;
+ let bmfCloudAudioContext=null,bmfCloudAudioSource=null;
  const speechEngine=window.speechSynthesis||null;
  const setStatus=(s,live=false)=>{status.textContent=s;dot.classList.toggle('live',!!live)};
  function addMsg(who,txt){const empty=msgs.querySelector('.bmv-empty');if(empty)empty.remove();const d=document.createElement('div');d.className='bmv-msg '+who;d.textContent=txt;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
@@ -5065,11 +5066,20 @@ init();
  // Web Speech API memakai suara yang tersedia di perangkat/browser.
  // Tidak memerlukan ElevenLabs, API key, kuota TTS, atau Edge Function khusus suara.
  function unlockAudio(){
-  if(!speechEngine||!('SpeechSynthesisUtterance' in window)){
-   throw new Error('Browser ini belum mendukung suara otomatis. Coba perbarui Safari, Chrome, atau Edge.');
+  // Buka kunci audio saat tombol ditekan. Safari iPhone sering menolak
+  // HTMLAudioElement.play() jika dipanggil setelah proses jaringan selesai.
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(AudioContextClass){
+   if(!bmfCloudAudioContext)bmfCloudAudioContext=new AudioContextClass();
+   if(bmfCloudAudioContext.state==='suspended')bmfCloudAudioContext.resume().catch(err=>console.warn('AudioContext resume:',err));
+   try{
+    const buffer=bmfCloudAudioContext.createBuffer(1,1,bmfCloudAudioContext.sampleRate);
+    const source=bmfCloudAudioContext.createBufferSource();source.buffer=buffer;source.connect(bmfCloudAudioContext.destination);source.start(0);
+   }catch(err){console.warn('Audio unlock:',err)}
   }
-  // Memuat daftar suara lokal yang tersedia; sebagian browser mengisinya secara asinkron.
-  speechEngine.getVoices();
+  // Tetap muat daftar suara lokal untuk kompatibilitas browser lama.
+  try{speechEngine?.getVoices()}catch{}
+  if(!AudioContextClass&&!('Audio' in window))throw new Error('Browser ini belum mendukung pemutaran audio.');
   return true;
  }
  function getIndonesianVoice(){
@@ -5106,6 +5116,7 @@ init();
   isSpeaking=false;
   activeUtterance=null;
   if(activeAudio){try{activeAudio.pause();activeAudio.src=''}catch{};activeAudio=null}
+  if(bmfCloudAudioSource){try{bmfCloudAudioSource.stop()}catch{};bmfCloudAudioSource=null}
   if(activeAudioUrl){try{URL.revokeObjectURL(activeAudioUrl)}catch{};activeAudioUrl=null}
   ignoreRecognitionResults=false;
   try{speechEngine?.cancel()}catch{}
@@ -5203,7 +5214,7 @@ init();
    const finish=success=>{
     if(settled)return;settled=true;
     if(myToken===playbackToken){
-     isSpeaking=false;activeAudio=null;
+     isSpeaking=false;activeAudio=null;bmfCloudAudioSource=null;
      if(activeAudioUrl){try{URL.revokeObjectURL(activeAudioUrl)}catch{};activeAudioUrl=null}
      if(voiceActive){setStatus('Mendengarkan · silakan bicara',true);resumeRecognitionAfterSpeech()}
      else if(forceSpeak){setStatus(success?'Sapaan suara AI selesai · siap membantu':'Audio sapaan gagal diputar')}
@@ -5213,14 +5224,41 @@ init();
    try{
     const binary=atob(base64),bytes=new Uint8Array(binary.length);
     for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-    const blob=new Blob([bytes],{type:mimeType||'audio/wav'});
-    activeAudioUrl=URL.createObjectURL(blob);
-    const audio=new Audio(activeAudioUrl);activeAudio=audio;
-    audio.onplaying=()=>{if(myToken===playbackToken)setStatus('BMF-AI sedang berbicara · mikrofon dijeda',true)};
-    audio.onended=()=>finish(true);
-    audio.onerror=()=>finish(false);
-    const started=audio.play();
-    if(started&&typeof started.then==='function')started.catch(()=>finish(false));
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(AudioContextClass){
+     if(!bmfCloudAudioContext)bmfCloudAudioContext=new AudioContextClass();
+     const ctx=bmfCloudAudioContext;
+     const startDecoded=async()=>{
+      if(myToken!==playbackToken)return finish(false);
+      if(ctx.state==='suspended')await ctx.resume();
+      // Salin buffer agar Safari tidak mengosongkan ArrayBuffer durante decode.
+      const audioBuffer=await ctx.decodeAudioData(bytes.buffer.slice(0));
+      if(myToken!==playbackToken)return finish(false);
+      const source=ctx.createBufferSource();source.buffer=audioBuffer;source.connect(ctx.destination);bmfCloudAudioSource=source;
+      source.onended=()=>finish(true);
+      source.start(0);
+      setStatus('BMF-AI sedang berbicara · mikrofon dijeda',true);
+     };
+     startDecoded().catch(error=>{
+      console.warn('Web Audio decode/playback failed:',error);
+      // Fallback HTML audio tetap tersedia bila Web Audio tidak dapat membaca format.
+      try{
+       const blob=new Blob([bytes],{type:mimeType||'audio/wav'});
+       activeAudioUrl=URL.createObjectURL(blob);
+       const audio=new Audio(activeAudioUrl);activeAudio=audio;
+       audio.onplaying=()=>{if(myToken===playbackToken)setStatus('BMF-AI sedang berbicara · mikrofon dijeda',true)};
+       audio.onended=()=>finish(true);audio.onerror=()=>finish(false);
+       const started=audio.play();if(started&&typeof started.then==='function')started.catch(()=>finish(false));
+      }catch(fallbackError){console.warn('Cloud TTS fallback failed:',fallbackError);finish(false)}
+     });
+    }else{
+     const blob=new Blob([bytes],{type:mimeType||'audio/wav'});
+     activeAudioUrl=URL.createObjectURL(blob);
+     const audio=new Audio(activeAudioUrl);activeAudio=audio;
+     audio.onplaying=()=>{if(myToken===playbackToken)setStatus('BMF-AI sedang berbicara · mikrofon dijeda',true)};
+     audio.onended=()=>finish(true);audio.onerror=()=>finish(false);
+     const started=audio.play();if(started&&typeof started.then==='function')started.catch(()=>finish(false));
+    }
    }catch(error){console.warn('Cloud TTS playback failed:',error);finish(false)}
   });
  }
