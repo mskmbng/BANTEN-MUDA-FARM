@@ -3811,7 +3811,7 @@ function editRecord(group,id){
  const rec=arr.find(x=>String(x.id)===String(id));if(!rec){alert('Catatan tidak ditemukan.');return}
  const labels={tgl:'Tanggal',pond:'Kolam',nama:'Nama',jenis:'Jenis',unit:'Unit/Instalasi',tanam:'Jenis tanaman',ph:'pH',tds:'TDS',ec:'EC',suhu:'Suhu',nh3:'Amonia',no2:'Nitrit',flok:'Flok',garam:'Garam (g)',kapur:'Kapur CaCO₃ (g)',antibiotik:'Antibiotik/Probiotik',molase:'Molase (g)',tinggi:'Tinggi air (cm)',warna:'Warna air',jml:'Jumlah ikan',vol:'Volume kolam',abw:'ABW (g)',pop:'Populasi',kg:'Jumlah (kg)',harga:'Harga',buyer:'Pembeli',mati:'Kematian',catatanMati:'Catatan kematian',isiCatatanFR:'Isi catatan FR',pakan:'Pakan',jumlah:'Jumlah',bobot:'Bobot',produksi:'Produksi',catatan:'Catatan'};
  const escV=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
- const editKeys=Object.keys(rec).filter(k=>k!=='id');
+ const editKeys=Object.keys(rec).filter(k=>k!=='id'&&!k.startsWith('snap_'));
  // Catatan pakan lama mungkin belum memiliki properti mati/catatanMati.
  // Tetap tampilkan kedua kolom saat edit agar data kematian bisa ditambahkan belakangan.
  if(kind==='feed'){if(!editKeys.includes('mati'))editKeys.push('mati');if(!editKeys.includes('catatanMati'))editKeys.push('catatanMati')}
@@ -3885,6 +3885,7 @@ function vGrowth(){
  <div class="card"><h2>Tambah Sampling</h2><form class="fish-sampling-form" onsubmit="return sub(event,'samp')"><input type="hidden" name="pond" value="${pid}"><div class="g">${inp('Tanggal sampling','tgl','date',`value="${today()}"`)}${inp('Bobot rata-rata (g/ekor)','abw','number','step="any" min="0"')}${inp('Populasi hidup (ekor)','pop','number',`min="0" value="${c.pop}"`)}</div><button class="p">Simpan Sampling</button></form><div class="mu" style="margin-top:8px">Catat bobot rata-rata dari sampel ikan yang ditimbang dan populasi hidup aktual. Data ini memperbarui ABW, ADG, SR, grafik, serta estimasi panen.</div></div>`;
 }
 
+function frSyncRecorded(){if(cal){cal.popManual=false;cal.abwManual=false}render()}
 function persistFRDraft(){
  if(!pid||!cal||cal.pond!==pid)return;
  S.frCalcByPond=S.frCalcByPond||{};
@@ -3933,7 +3934,7 @@ async function hCatatPakanFR(button){
   if(button){button.disabled=false;button.textContent='Sudah Tercatat Hari Ini';}
   return;
  }
- const record={id:uid(),pond:pid,tgl:tanggal,kg,mati:0,catatanMati:''};
+ const record={id:uid(),pond:pid,tgl:tanggal,kg,mati:0,catatanMati:'',snap_pop:populasi,snap_abw:abw,snap_fr:fr,snap_freq:frekuensi,snap_bio:biomassa};
  bmfFeedSaveInProgress=true;
  if(button){button.disabled=true;button.textContent='Menyimpan pakan...';}
  S.feed.push(record);
@@ -3960,7 +3961,8 @@ async function hCatatPakanFR(button){
 }
 
 function vPakan(){if(!S.ponds.length)return noPond;if(!P(pid))pid=S.ponds[0].id;const c=cur(pid);
- if(cal.pond!==pid){const savedFR=S.frCalcByPond?.[pid]||{};cal={pond:pid,pop:savedFR.pop??c.pop,abw:savedFR.abw??c.abw,fr:savedFR.fr??frGuide(c.abw),freq:savedFR.freq??3,auto:savedFR.auto??true};}
+ if(cal.pond!==pid){const savedFR=S.frCalcByPond?.[pid]||{};const manualFR=savedFR.auto===false&&Number(savedFR.fr)>0;cal={pond:pid,pop:c.pop,abw:c.abw,fr:manualFR?Number(savedFR.fr):frGuide(c.abw),freq:savedFR.freq??3,auto:!manualFR,popManual:false,abwManual:false};}
+ else{if(!cal.popManual)cal.pop=c.pop;if(!cal.abwManual){cal.abw=c.abw;if(cal.auto)cal.fr=frGuide(cal.abw)}}
  const bm=cal.pop*cal.abw/1000,day=bm*cal.fr/100;
  const fs=S.feed.filter(x=>x.pond===pid).sort((a,b)=>b.tgl.localeCompare(a.tgl)),tp=fs.reduce((a,x)=>a+x.kg,0),p=P(pid);
  const sold=S.sales.filter(x=>x.pond===pid).reduce((a,x)=>a+x.kg,0),gain=bio(c)+sold-p.jml*p.abw/1000,fcr=gain>0&&tp>0?tp/gain:null;
@@ -3969,17 +3971,17 @@ function vPakan(){if(!S.ponds.length)return noPond;if(!P(pid))pid=S.ponds[0].id;
   <div class="pond-picker-control"><select class="pond-picker-select" aria-label="Pilih kolam" onchange="setPond(this.value)">${opts(pid)}</select><span class="pond-picker-chevron">⌄</span></div>
  </div>
  <div class="card fr-calculator-card"><h2>Kalkulator FR (feeding rate)</h2><div class="mu">Pakan harian (kg) = Biomassa (kg) × FR (%) ; Biomassa = populasi × bobot rata-rata (g) ÷ 1000</div><div class="g" style="margin-top:10px">
- <div><label>Populasi (ekor)<input type="number" value="${cal.pop}" oninput="cal.pop=+this.value;persistFRDraft();calc()"></label></div>
- <div><label>Bobot rata-rata (g)<input type="number" step="any" value="${cal.abw}" oninput="cal.abw=+this.value;if(cal.auto)cal.fr=frGuide(cal.abw);persistFRDraft();calc(true)"></label></div>
+ <div><label>Populasi (ekor)<input type="number" value="${cal.pop}" oninput="cal.pop=+this.value;cal.popManual=true;persistFRDraft();calc()"></label></div>
+ <div><label>Bobot rata-rata (g)<input type="number" step="any" value="${cal.abw}" oninput="cal.abw=+this.value;cal.abwManual=true;if(cal.auto)cal.fr=frGuide(cal.abw);persistFRDraft();calc(true)"></label></div>
  <div><label>FR (% biomassa/hari)<input id="fr" type="number" step="any" value="${cal.fr}" oninput="cal.fr=+this.value;cal.auto=false;persistFRDraft();calc()"></label></div>
  <div><label>Frekuensi pakan/hari<input type="number" min="1" value="${cal.freq}" oninput="cal.freq=+this.value;persistFRDraft();calc()"></label></div></div>
- <div class="res" id="res">${resHtml(bm,day)}</div><details class="fr-guide"><summary>Acuan FR ikan nila</summary><div class="fr-guide-grid"><span>&lt;5 g <b>8%</b></span><span>5–20 g <b>6%</b></span><span>20–50 g <b>4%</b></span><span>50–100 g <b>3%</b></span><span>100–250 g <b>2,5%</b></span><span>&gt;250 g <b>2%</b></span></div><p>Sesuaikan dengan nafsu makan, kadar protein pakan, dan kondisi air.</p></details>
+ <div class="mu" id="frSrc" style="margin-top:8px">Populasi &amp; bobot otomatis mengikuti catatan kolam (${c.tgl} dikurangi kematian yang dicatat).${(cal.popManual||cal.abwManual)?` <a href="#" onclick="frSyncRecorded();return false" style="font-weight:700">Kembalikan ke data catatan</a>`:''}</div><div class="res" id="res">${resHtml(bm,day)}</div><details class="fr-guide"><summary>Acuan FR ikan nila</summary><div class="fr-guide-grid"><span>&lt;5 g <b>8%</b></span><span>5–20 g <b>6%</b></span><span>20–50 g <b>4%</b></span><span>50–100 g <b>3%</b></span><span>100–250 g <b>2,5%</b></span><span>&gt;250 g <b>2%</b></span></div><p>Sesuaikan dengan nafsu makan, kadar protein pakan, dan kondisi air.</p></details>
  <div class="fr-note-area"><button type="button" class="p fr-log-btn" onclick="hCatatPakanFR(this)">Catat Pakan Hari Ini</button><div class="mu" style="margin-top:7px">Sekali ditekan, total pakan harian hasil kalkulator langsung dicatat untuk kolam dan tanggal hari ini.</div></div></div>
  <div class="card"><h2>Sampling bobot</h2><form onsubmit="return sub(event,'samp')"><input type="hidden" name="pond" value="${pid}"><div class="g">${inp('Tanggal','tgl','date',`value="${today()}"`)}${inp('Bobot rata-rata (g)','abw','number','step="any" min="0"')}${inp('Populasi hidup (ekor)','pop','number','min="0"')}</div><button class="p">Simpan sampling</button></form>
  ${S.samp.filter(x=>x.pond===pid).sort((a,b)=>b.tgl.localeCompare(a.tgl)).slice(0,5).map(x=>`<div class="row"><div>${x.tgl} · ${f(x.abw)} g · ${f(x.pop)} ekor</div><div class="record-actions"><button class="edit-btn" onclick="editRecord('samp','${x.id}')">Edit</button><button class="x" onclick="del('samp','${x.id}')">Hapus</button></div></div>`).join('')}</div>
  <div class="card" id="feedLogCard" style="scroll-margin-top:90px"><h2>Catatan operasional harian</h2><form class="fish-daily-form" onsubmit="return sub(event,'feed')"><input type="hidden" name="pond" value="${pid}"><div class="g">${inp('Tanggal','tgl','date',`value="${today()}"`)}${inp('Pakan diberikan (kg)','kg','number','step="any" min="0"')}${inp('Angka kematian hari ini (ekor)','mati','number','min="0" value="0"')}${inp('Catatan kematian / penyebab','catatanMati','text','placeholder="Contoh: 3 ekor, diduga stres..."')}</div><button class="p">Simpan catatan harian</button></form>
  <div class="mu" style="margin-top:8px">Total pakan ${f(tp)} kg${fcr?` · perkiraan FCR ${f(fcr)}`:''}</div>
- ${fs.map(x=>{const b=bio(cur(pid,x.tgl));return `<div class="row"><div><b>${x.tgl} · ${f(x.kg)} kg pakan</b><div class="mu">FR aktual ${b?f(x.kg/b*100):'-'}% dari biomassa ${f(b)} kg</div><div class="mu">Kematian: ${f(x.mati||0)} ekor · Populasi tersisa: ${f(cur(pid,x.tgl).pop)} ekor</div>${x.catatanMati?`<div class="mu">Catatan: ${esc(x.catatanMati)}</div>`:''}</div><div class="record-actions"><button class="edit-btn" onclick="editRecord('feed','${x.id}')">Edit</button><button class="x" onclick="del('feed','${x.id}')">Hapus</button></div></div>`}).join('')}</div>`}
+ ${fs.map(x=>{const b=bio(cur(pid,x.tgl));return `<div class="row"><div><b>${x.tgl} · ${f(x.kg)} kg pakan</b>${x.snap_pop?`<div class="mu">Hitungan hari itu: ${f(x.snap_pop)} ekor × ${f(x.snap_abw)} g = ${f(x.snap_bio)} kg · FR ${f(x.snap_fr)}% · ${f(x.snap_freq)}×/hari (${f(x.kg*1000/Math.max(1,x.snap_freq))} g/pemberian)</div>`:`<div class="mu">FR aktual ${b?f(x.kg/b*100):'-'}% dari biomassa ${f(b)} kg</div>`}<div class="mu">Kematian: ${f(x.mati||0)} ekor · Populasi tersisa: ${f(cur(pid,x.tgl).pop)} ekor</div>${x.catatanMati?`<div class="mu">Catatan: ${esc(x.catatanMati)}</div>`:''}</div><div class="record-actions"><button class="edit-btn" onclick="editRecord('feed','${x.id}')">Edit</button><button class="x" onclick="del('feed','${x.id}')">Hapus</button></div></div>`}).join('')}</div>`}
 const resHtml=(bm,day)=>`<div class="fr-result-layout">
  <div class="fr-main-result"><div class="fr-result-kicker">TOTAL PAKAN HARIAN</div><div class="fr-result-number">${f(day)} <span>kg</span></div><div class="fr-result-grams">${f(day*1000)} gram per hari</div></div>
  <div class="fr-result-side">
@@ -4930,10 +4932,12 @@ function bmfMemoryFieldKey(el,index){
  });
  return bmfMemoryContext()+'|'+scope+'|'+identity+'|'+same.indexOf(el);
 }
+function bmfIsStatePicker(el){return !!(el&&el.tagName==='SELECT'&&(el.classList.contains('pond-picker-select')||/setPond|setCnPond/.test(el.getAttribute('onchange')||'')))}
 function bmfCaptureFormMemory(){
  const root=document.getElementById('v');if(!root||!S.formMemory)return;
  [...root.querySelectorAll('input,select,textarea')].forEach((el,i)=>{
   if(el.type==='hidden'||['button','submit','reset','password','file'].includes(el.type))return;
+  if(bmfIsStatePicker(el))return;
   const key=bmfMemoryFieldKey(el,i);
   S.formMemory[key]={value:el.type==='checkbox'||el.type==='radio'?el.checked:el.value,checked:!!el.checked,type:el.type||el.tagName.toLowerCase()};
  });
@@ -4945,6 +4949,7 @@ function bmfRestoreFormMemory(){
  try{
   [...root.querySelectorAll('input,select,textarea')].forEach((el,i)=>{
    if(el.type==='hidden'||['button','submit','reset','password','file'].includes(el.type))return;
+   if(bmfIsStatePicker(el))return;
    if(site==='ikan'&&tab==='pakan'&&el.closest('.fr-calculator-card'))return;
    const saved=S.formMemory[bmfMemoryFieldKey(el,i)];if(!saved)return;
    if(el.type==='checkbox'||el.type==='radio')el.checked=!!saved.checked;
@@ -4965,7 +4970,7 @@ function bmfScheduleMemoryCloudSave(){
 }
 document.addEventListener('input',e=>{if(e.target?.closest?.('#v')){bmfCaptureFormMemory();bmfScheduleMemoryCloudSave()}},true);
 document.addEventListener('change',e=>{if(e.target?.closest?.('#v')){bmfCaptureFormMemory();bmfScheduleMemoryCloudSave()}},true);
-function render(){if(bmfSkipCaptureOnce)bmfSkipCaptureOnce=false;else bmfCaptureFormMemory();document.body.classList.toggle('on-home',site==='home');$('#nav').innerHTML=SITE.map(x=>`<a class="${x[0]===site?'on':''}" onclick="go('${x[0]}')">${x[1]}</a>`).join('');
+function render(){if(bmfMemoryRestore)return;if(bmfSkipCaptureOnce)bmfSkipCaptureOnce=false;else bmfCaptureFormMemory();document.body.classList.toggle('on-home',site==='home');$('#nav').innerHTML=SITE.map(x=>`<a class="${x[0]===site?'on':''}" onclick="go('${x[0]}')">${x[1]}</a>`).join('');
  document.querySelectorAll('#mobileDock [data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===site);b.setAttribute('aria-current',b.dataset.page===site?'page':'false')});
  const hm=site==='home'||site==='tentang',profile=site==='profile';$('#hm').style.display=hm?'block':'none';$('#v').style.display=hm?'none':'block';$('#bnw').style.display=(hm||profile)?'none':'block';$('#tabwrap').style.display='none';
  $('#v').className=profile?'wide profile-view':(site==='hidro'||site==='ikan'||site==='ternak')?'wide':site==='produk'?'wide product-page':'w';if(hm){$('#hm').innerHTML=site==='tentang'?vTentang():vHome();bmfRenderedContext=bmfCurrentMemoryContext();if(site==='home')bhAfter();return}if(profile){$('#v').innerHTML=vProfile();bmfRenderedContext=bmfCurrentMemoryContext();bmfRestoreFormMemory();return}
@@ -5011,9 +5016,9 @@ init();
 <div id="bmfVoiceRoot" aria-live="polite">
  <section id="bmfVoicePanel" aria-label="Asisten suara BMF-AI">
   <div class="bmv-head"><div class="bmv-avatar">🌱</div><div class="bmv-headcopy"><strong>SMART FARMING AI</strong><small>BANTEN MUDA FARM</small></div><button class="bmv-close" id="bmvClose" aria-label="Tutup">×</button></div>
-  <div class="bmv-status"><span class="bmv-dot" id="bmvDot"></span><span id="bmvStatus">Siap membantu · Belum terhubung</span></div>
-  <div id="bmvMessages"><div class="bmv-empty"><b>Halo, saya BMF-AI 👋</b>Tekan tombol mikrofon untuk mulai berbicara. BMF-AI mendengarkan dan menjawab langsung dengan suara. Anda juga bisa mengetik pertanyaan. Saya dapat membantu berdasarkan catatan Banten Muda Farm.</div></div>
-  <div class="bmv-controls"><button id="bmvTalk"><span>🎙️</span> Mulai percakapan suara</button><div class="bmv-subcontrols"><input id="bmvText" type="text" placeholder="Atau ketik pertanyaan di sini…" autocomplete="off"><button id="bmvSend">Kirim</button></div><div class="bmv-hint">Suara utama menggunakan audio AI dari Supabase. Jika audio Gemini belum tersedia, jawaban tetap tampil sebagai teks. Izinkan akses mikrofon untuk percakapan suara.</div></div>
+  <div class="bmv-status"><span class="bmv-dot" id="bmvDot"></span><span id="bmvStatus">Siap membantu</span></div>
+  <div id="bmvMessages"><div class="bmv-empty"><b>Halo, saya BMF-AI</b>Tanyakan data kolam, hitung kebutuhan pakan, atau catat kegiatan harian Anda.</div></div>
+  <div class="bmv-controls"><button id="bmvTalk"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4m-4 0h8"/></svg><span>Mulai percakapan suara</span></button><div class="bmv-subcontrols"><input id="bmvText" type="text" placeholder="Ketik pertanyaan Anda…" autocomplete="off"><button id="bmvSend">Kirim</button></div></div>
  </section>
  <button id="bmfVoiceFab" aria-label="Buka BMF-AI" title="Ngobrol dengan BMF-AI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4m-4 0h8"/></svg></button>
 </div>
@@ -5027,7 +5032,16 @@ init();
  let activeUtterance=null,activeAudio=null,activeAudioUrl=null,playbackToken=0;
  let bmfCloudAudioContext=null,bmfCloudAudioSource=null;
  const speechEngine=window.speechSynthesis||null;
- const setStatus=(s,live=false)=>{status.textContent=s;dot.classList.toggle('live',!!live)};
+ const TALK_START='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4m-4 0h8"/></svg><span>Mulai percakapan suara</span>',TALK_STOP='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg><span>Akhiri percakapan</span>';
+ const statusLabel=s=>{s=String(s||'');
+  if(/mendengarkan/i.test(s))return 'Mendengarkan';
+  if(/sedang berbicara/i.test(s))return 'Berbicara';
+  if(/memproses|menyiapkan|membuat audio|memutar|jawaban siap/i.test(s))return 'Memproses';
+  if(/meminta izin/i.test(s))return 'Menghubungkan mikrofon';
+  if(/izin mikrofon ditolak|gangguan mikrofon|mikrofon belum aktif/i.test(s))return 'Mikrofon tidak aktif';
+  if(/ada kendala/i.test(s))return 'Terjadi kendala';
+  return 'Siap membantu'};
+ const setStatus=(s,live=false)=>{const l=statusLabel(s);status.textContent=l;dot.classList.toggle('live',!!live);dot.dataset.state=l};
  function addMsg(who,txt){const empty=msgs.querySelector('.bmv-empty');if(empty)empty.remove();const d=document.createElement('div');d.className='bmv-msg '+who;d.textContent=txt;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
  function addConfirmationMsg(txt){
   const empty=msgs.querySelector('.bmv-empty');if(empty)empty.remove();
@@ -5040,7 +5054,7 @@ init();
   const foot=document.createElement('div');foot.className='bmv-confirm-foot';foot.textContent='Tersimpan ke akun BMF · Riwayat dapat diperiksa di modul terkait';
   d.append(head,body,foot);msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;
  }
- function note(txt){addMsg('note',txt)}
+ function note(txt){if(/Gemini|Supabase|Edge Function/i.test(String(txt))){console.warn('BMF-AI:',txt);return}addMsg('note',txt)}
  function bmfGreetingName(){
   const profileName=String(S?.profile?.name||'').trim();
   const metaName=String(currentUser?.user_metadata?.full_name||currentUser?.user_metadata?.name||'').trim();
@@ -5062,7 +5076,27 @@ init();
  }
  function closePanel(){stopVoice(false);panel.classList.remove('open');fab.style.display='grid'}
  fab.addEventListener('click',openPanel);$v('bmvClose').addEventListener('click',closePanel);
- function farmSnapshot(){try{
+ function farmSnapshot(q){
+  const full=farmSnapshotFull();
+  try{
+   const qq=String(q||'').toLowerCase();
+   const generic=/semua|seluruh|ringkas|rangkum|rekap|keseluruhan|laporan/.test(qq);
+   const recent=(arr,n)=>{
+    if(!Array.isArray(arr))return arr;
+    const by={};arr.forEach(x=>{const k=String(x?.pond??x?.kolam_id??'_');(by[k]=by[k]||[]).push(x)});
+    return Object.values(by).flatMap(g=>g.sort((a,b)=>String(b.tgl||'').localeCompare(String(a.tgl||''))).slice(0,n));
+   };
+   const out=Object.assign({},full);
+   out.sampling_ikan=recent(full.sampling_ikan,4);
+   out.riwayat_pakan=recent(full.riwayat_pakan,10);
+   out.pemeriksaan_air=recent(full.pemeriksaan_air,4);
+   out.penjualan=recent(full.penjualan,6);
+   out.pencatatan_hidroponik=generic||/hidro|nutrisi|tanam|pakcoy|selada|tds|ppm|sayur|ph\b/.test(qq)?(Array.isArray(full.pencatatan_hidroponik)?full.pencatatan_hidroponik.slice(-15):full.pencatatan_hidroponik):[];
+   out.peternakan=generic||/ternak|ayam|bebek|itik|kambing|domba|sapi|kandang|telur|unggas/.test(qq)?full.peternakan:{};
+   return out;
+  }catch(e){return full}
+ }
+ function farmSnapshotFull(){try{
   const d=typeof S!=='undefined'?S:{},copy=v=>Array.isArray(v)?v.slice():[];
   const ponds=copy(d.ponds),feeds=copy(d.feed),samples=copy(d.samp),waters=copy(d.water),sales=copy(d.sales);
   const pondFor=id=>ponds.find(p=>String(p.id)===String(id));
@@ -5118,6 +5152,9 @@ init();
   pendingFinalText='';
   pendingInterimText='';
   ignoreRecognitionResults=true;
+  // Jika pemantau barge-in aktif, biarkan pengenalan suara tetap hidup (hasilnya diabaikan)
+  // supaya kata pertama pengguna tidak hilang saat memotong AI.
+  if(bargeStream&&micListening)return;
   recognitionStarting=false;
   try{if(recognition)recognition.stop()}catch{}
  }
@@ -5127,7 +5164,7 @@ init();
   clearTimeout(restartTimer);
   restartTimer=setTimeout(()=>{
    if(voiceActive&&!isSpeaking&&!busy)startRecognition();
-  },650);
+  },250);
  }
  function stopSpeaking(){
   playbackToken++;
@@ -5436,8 +5473,8 @@ init();
   const saved=S.frCalcByPond?.[pond.id]||{};
   const live=(cal&&String(cal.pond)===String(pond.id))?cal:null;
   const base=cur(pond.id)||{};
-  const pop=Number(live?.pop??saved.pop??base.pop??0);
-  const abw=Number(live?.abw??saved.abw??base.abw??0);
+  const pop=Number(live?.pop??base.pop??0);
+  const abw=Number(live?.abw??base.abw??0);
   const fr=Number(live?.fr??saved.fr??frGuide(abw));
   const freq=Number(live?.freq??saved.freq??3);
   const biomass=pop*abw/1000;
@@ -5501,9 +5538,25 @@ init();
   if(!data?.audio_base64)throw new Error(data?.audio_error||'Audio Gemini tidak dikirim oleh model TTS.');
   return {audioBase64:data.audio_base64,audioMimeType:data?.audio_mime_type||'audio/wav'};
  }
+ function bmfPondStatusAnswer(text){
+  try{
+   const q=bmfNormalizeWords(text);
+   if(!/(populasi|jumlah ikan|berapa ekor|bobot|biomassa|abw)/.test(q))return null;
+   if(/(pakan|catat|simpan|tambah|input|masukkan|rekam)/.test(q))return null;
+   const pond=bmfPondFromSpeech(q);if(!pond)return null;
+   const c=cur(pond.id);if(!(c.pop>=0))return null;
+   return `${pond.nama}: populasi hidup ${f(c.pop)} ekor, bobot rata-rata ${f(c.abw)} gram, biomassa ${f(bio(c))} kg. Data berasal dari catatan ${c.tgl}, dikurangi kematian yang sudah dicatat.`;
+  }catch(e){return null}
+ }
+ function bmfShortSpeech(t){
+  const clean=cleanTextForSpeech(t);if(clean.length<=260)return clean;
+  const parts=clean.split(/(?<=[.!?])\s+/);let out='';
+  for(const x of parts){if((out+' '+x).trim().length>260&&out)break;out=(out+' '+x).trim()}
+  return out.slice(0,300);
+ }
  async function askAI(question){
-  if(busy){note('Sebentar ya, aku masih menyelesaikan permintaan sebelumnya.');return}
-  busy=true;setStatus('BMF-AI sedang memproses…',true);
+  if(busy){pendingQuestion=question;return}
+  busy=true;let released=false;const myEpoch=++speechEpoch;setStatus('BMF-AI sedang memproses…',true);
   try{
    let answer='',audioBase64=null,audioMimeType='audio/wav';
    const isSaveCommand=bmfIsFeedLogCommand(question)||bmfIsMortalityCommand(question)||bmfIsSamplingCommand(question)||bmfIsWaterLogCommand(question);
@@ -5512,9 +5565,9 @@ init();
    else if(bmfIsSamplingCommand(question))answer=await bmfSaveSamplingFromSpeech(question);
    else if(bmfIsWaterLogCommand(question))answer=await bmfSaveWaterFromSpeech(question);
    else{
-    answer=bmfFeedQuestionAnswer(question)||'';
+    answer=bmfFeedQuestionAnswer(question)||bmfPondStatusAnswer(question)||'';
     if(!answer){
-     const {data,error}=await sb.functions.invoke('bmf-ai-gemini',{body:{question:question,farmData:farmSnapshot(),history:history.slice(-2)}});
+     const {data,error}=await sb.functions.invoke('bmf-ai-gemini',{body:{question:question+'\n\n(Jawab singkat dan langsung ke inti, maksimal 3 kalimat.)',farmData:farmSnapshot(question),history:history.slice(-2)}});
      if(error)throw new Error(error.message||'Gagal menghubungi layanan Gemini');
      if(data?.error)throw new Error(data.error);
      answer=(data?.answer||'Maaf, aku belum mendapatkan jawaban. Boleh coba tanyakan sekali lagi?').trim();
@@ -5525,12 +5578,16 @@ init();
    }
    history.push({role:'user',text:question},{role:'model',text:answer});history=history.slice(-12);
    if(isSaveCommand)addConfirmationMsg(answer);else addMsg('ai',answer);
+   // Lepas kunci sebelum suara diputar agar pertanyaan baru bisa langsung diproses.
+   busy=false;released=true;
+   if(pendingQuestion){const q=pendingQuestion;pendingQuestion=null;askAI(q);return}
    if(voiceActive){
     // Jawaban teks langsung terlihat. Sambil audio dibuat, tampilkan status
     // agar tidak terasa aplikasi membeku. Tetap gunakan Gemini TTS, bukan suara laptop.
     setStatus('Jawaban siap · menyiapkan suara perempuan…',true);
     try{
-     const cloud=await bmfGetCloudSpeech(answer);
+     const cloud=await bmfGetCloudSpeech(bmfShortSpeech(answer));
+     if(myEpoch!==speechEpoch||!voiceActive)return;
      audioBase64=cloud.audioBase64;audioMimeType=cloud.audioMimeType;
      await speakAnswer(answer,audioBase64,audioMimeType);
     }catch(ttsError){
@@ -5549,12 +5606,58 @@ init();
     catch(ttsError){console.warn('BMF-AI error TTS:',ttsError);speakAnswer(errorSpeech)}
    }
    setStatus('Ada kendala · periksa data atau koneksi');
-  }finally{busy=false}
+  }finally{if(!released){busy=false;if(pendingQuestion){const q=pendingQuestion;pendingQuestion=null;setTimeout(()=>askAI(q),0)}}}
  }
  function startRecognition(){
   if(!voiceActive||!recognition||recognitionStarting||isSpeaking||ignoreRecognitionResults)return;
   try{recognitionStarting=true;recognition.start()}
   catch(e){recognitionStarting=false;if(e.name!=='InvalidStateError')console.warn('BMF-AI microphone:',e)}
+ }
+ let micWatchTimer=null,micListening=false;
+ let bargeStream=null,bargeCtx=null,bargeAnalyser=null,bargeTimer=null,bargeHits=0,speakStart=0,echoBase=0,wasSpeakingMon=false,speechEpoch=0,pendingQuestion=null;
+ // Potong suara AI begitu pengguna mulai bicara (barge-in), lalu langsung dengarkan.
+ function bargeIn(){
+  speechEpoch++;bargeHits=0;
+  pendingFinalText='';pendingInterimText='';
+  stopSpeaking();
+  clearTimeout(restartTimer);
+  ignoreRecognitionResults=false;
+  setStatus('Mendengarkan',true);
+  if(!micListening){recognitionStarting=false;startRecognition()}
+ }
+ async function startBargeMonitor(){
+  if(bargeStream||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+  try{
+   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+   if(!voiceActive){stream.getTracks().forEach(t=>t.stop());return}
+   bargeStream=stream;
+   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+   bargeCtx=new AC();
+   const src=bargeCtx.createMediaStreamSource(stream);
+   bargeAnalyser=bargeCtx.createAnalyser();bargeAnalyser.fftSize=1024;src.connect(bargeAnalyser);
+   const buf=new Uint8Array(bargeAnalyser.fftSize);
+   bargeTimer=setInterval(()=>{
+    if(!bargeAnalyser)return;
+    bargeAnalyser.getByteTimeDomainData(buf);
+    let sum=0;for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;sum+=v*v}
+    const rms=Math.sqrt(sum/buf.length);
+    if(!isSpeaking){wasSpeakingMon=false;bargeHits=0;return}
+    const now=performance.now();
+    if(!wasSpeakingMon){wasSpeakingMon=true;speakStart=now;echoBase=0}
+    // 0,6 detik pertama dipakai mengukur gema suara AI sendiri sebagai batas dasar.
+    if(now-speakStart<600){echoBase=Math.max(echoBase,rms);return}
+    const th=Math.max(0.05,echoBase*2.2);
+    bargeHits=rms>th?bargeHits+1:0;
+    if(bargeHits>=4)bargeIn();
+   },60);
+  }catch(e){console.warn('BMF barge-in tidak aktif:',e);bargeStream=null}
+ }
+ function stopBargeMonitor(){
+  clearInterval(bargeTimer);bargeTimer=null;bargeAnalyser=null;wasSpeakingMon=false;bargeHits=0;
+  try{if(bargeStream)bargeStream.getTracks().forEach(t=>t.stop())}catch{}
+  bargeStream=null;
+  try{if(bargeCtx)bargeCtx.close()}catch{}
+  bargeCtx=null;
  }
  let speechPauseTimer=null,pendingFinalText='',pendingInterimText='',lastSubmittedSpeech='',ignoreRecognitionResults=false;
  function submitRecognizedSpeech(){
@@ -5569,7 +5672,7 @@ init();
  function setupRecognition(){
   if(!SR){note('Browser ini tidak menyediakan Speech Recognition. Gunakan Chrome/Edge terbaru atau kolom ketik.');return false}
   recognition=new SR();recognition.lang='id-ID';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
-  recognition.onstart=()=>{recognitionStarting=false;if(voiceActive&&!isSpeaking)setStatus('Mendengarkan · silakan bicara',true)};
+  recognition.onstart=()=>{recognitionStarting=false;micListening=true;clearTimeout(micWatchTimer);if(voiceActive&&!isSpeaking)setStatus('Mendengarkan · silakan bicara',true)};
   recognition.onspeechstart=()=>{
    if(ignoreRecognitionResults||isSpeaking)return;
    clearTimeout(speechPauseTimer);
@@ -5585,17 +5688,17 @@ init();
    else{pendingInterimText=transcript}
    clearTimeout(speechPauseTimer);
    // Kirim otomatis setelah jeda bicara singkat; tidak perlu menekan tombol kirim.
-   speechPauseTimer=setTimeout(submitRecognizedSpeech,latest.isFinal?350:1100);
+   speechPauseTimer=setTimeout(submitRecognizedSpeech,latest.isFinal?150:650);
   };
   recognition.onerror=e=>{
-   recognitionStarting=false;
+   recognitionStarting=false;clearTimeout(micWatchTimer);
    if(e.error==='not-allowed'||e.error==='service-not-allowed'){
-    voiceActive=false;stopSpeaking();talk.classList.remove('stop');talk.textContent='🎙️ Mulai percakapan suara';
+    voiceActive=false;stopSpeaking();talk.classList.remove('stop');talk.innerHTML=TALK_START;
     setStatus('Izin mikrofon ditolak');note('Izin mikrofon ditolak. Izinkan mikrofon pada pengaturan situs, lalu muat ulang.');
    }else if(e.error!=='no-speech'&&e.error!=='aborted')setStatus('Gangguan mikrofon: '+e.error);
   };
   recognition.onend=()=>{
-   recognitionStarting=false;
+   recognitionStarting=false;micListening=false;
    // Jangan kirim buffer saat sesi sengaja dihentikan untuk pemutaran suara AI.
    if(ignoreRecognitionResults||isSpeaking){
     pendingFinalText='';pendingInterimText='';clearTimeout(speechPauseTimer);
@@ -5610,18 +5713,32 @@ init();
  async function startVoice(){
   if(voiceActive){stopVoice(true);return}
   if(typeof currentUser==='undefined'||!currentUser){note('Silakan login terlebih dahulu agar BMF-AI dapat membaca data akun Anda.');return}
+  if(location.protocol==='file:'){addMsg('note','Percakapan suara tidak bisa berjalan stabil jika file dibuka langsung dari komputer, karena browser meminta izin mikrofon berulang kali. Buka aplikasi lewat alamat web (https), misalnya GitHub Pages. Untuk sementara Anda tetap bisa mengetik pertanyaan di kolom bawah.');return}
   if(!setupRecognition())return;
   try{unlockAudio()}catch(e){note(e.message);return}
-  voiceActive=true;talk.classList.add('stop');talk.innerHTML='■ Akhiri percakapan suara';
+  voiceActive=true;talk.classList.add('stop');talk.innerHTML=TALK_STOP;
+  // Jika tidak ada audio yang benar-benar diputar, buang flag macet dari sapaan/jawaban sebelumnya.
+  const audioReallyPlaying=!!(activeAudio||bmfCloudAudioSource||(speechEngine&&speechEngine.speaking));
+  if(!audioReallyPlaying){isSpeaking=false;ignoreRecognitionResults=false;recognitionStarting=false}
   // Tombol mikrofon hanya memulai pengenalan suara; jangan putar ulang sapaan.
   setStatus('Meminta izin mikrofon…',true);
   startRecognition();
+  startBargeMonitor();
+  // Pengaman: jika mikrofon tidak aktif dalam 6 detik, beri tahu penyebabnya, jangan menggantung.
+  clearTimeout(micWatchTimer);
+  micWatchTimer=setTimeout(()=>{
+   if(!voiceActive||micListening)return;
+   if(isSpeaking||ignoreRecognitionResults){startRecognition();return}
+   note('Mikrofon belum aktif. Klik ikon gembok/mikrofon di address bar browser, pilih Izinkan untuk mikrofon, lalu tekan Mulai percakapan suara lagi. Kamu tetap bisa mengetik pertanyaan di kolom bawah.');
+   setStatus('Mikrofon belum aktif · periksa izin browser');
+   stopVoice(false);
+  },6000);
  }
  function stopVoice(show=true){
-  voiceActive=false;clearTimeout(restartTimer);stopSpeaking();
+  voiceActive=false;micListening=false;stopBargeMonitor();clearTimeout(micWatchTimer);clearTimeout(restartTimer);stopSpeaking();
   try{if(recognition)recognition.stop()}catch{}
   recognition=null;recognitionStarting=false;
-  talk.classList.remove('stop');talk.innerHTML='🎙️ Mulai percakapan suara';
+  talk.classList.remove('stop');talk.innerHTML=TALK_START;
   setStatus('Percakapan selesai · mikrofon tidak aktif');
   if(show)note('Percakapan suara telah diakhiri.');
  }
@@ -7333,4 +7450,35 @@ body{overflow-x:hidden}
 }
 </style>
 
+<style id="bmfVoicePro">
+#bmfVoicePanel{border:1px solid #e3ece6;border-radius:22px;box-shadow:0 28px 80px rgba(16,52,36,.22),0 4px 14px rgba(16,52,36,.08);background:#fff}
+#bmfVoicePanel .bmv-head{background:linear-gradient(135deg,#0a5a30 0%,#12864a 100%);padding:16px 18px}
+#bmfVoicePanel .bmv-avatar{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.16);font-size:20px}
+#bmfVoicePanel .bmv-headcopy strong{font-size:14px;letter-spacing:.04em;font-weight:800}
+#bmfVoicePanel .bmv-headcopy small{font-size:10.5px;letter-spacing:.14em;color:rgba(255,255,255,.78);font-weight:600}
+#bmfVoicePanel .bmv-close{background:rgba(255,255,255,.14);border-radius:10px;transition:background .2s}
+#bmfVoicePanel .bmv-close:hover{background:rgba(255,255,255,.26)}
+#bmfVoicePanel .bmv-status{background:#fff;color:#2d5a41;font-size:12px;font-weight:650;padding:10px 18px;border-bottom:1px solid #edf2ee;gap:8px}
+#bmfVoicePanel .bmv-dot{width:8px;height:8px;background:#b4c0b8}
+#bmfVoicePanel .bmv-dot.live{background:#16a34a;box-shadow:0 0 0 0 rgba(22,163,74,.45);animation:bmvPulseDot 1.6s infinite}
+@keyframes bmvPulseDot{0%{box-shadow:0 0 0 0 rgba(22,163,74,.45)}70%{box-shadow:0 0 0 7px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
+#bmfVoicePanel #bmvMessages{background:#f6faf7;padding:18px 16px;gap:12px}
+#bmfVoicePanel .bmv-msg{font-size:13.5px;line-height:1.55;padding:11px 14px;border-radius:16px}
+#bmfVoicePanel .bmv-msg.ai{background:#fff;border:1px solid #e4ede7;color:#1f3a2c;box-shadow:0 1px 3px rgba(16,52,36,.05);border-bottom-left-radius:5px}
+#bmfVoicePanel .bmv-msg.user{background:linear-gradient(135deg,#0f7a42,#16a052);color:#fff;border-bottom-right-radius:5px}
+#bmfVoicePanel .bmv-msg.note{background:#fff7e6;border:1px solid #f4e2b8;color:#7a5a1f;border-radius:12px;font-size:11.5px}
+#bmfVoicePanel .bmv-empty{color:#6a7d71;font-size:13px}
+#bmfVoicePanel .bmv-empty b{font-size:16px;color:#173f2a;font-weight:800}
+#bmfVoicePanel .bmv-controls{padding:14px 16px 16px;background:#fff;border-top:1px solid #edf2ee}
+#bmfVoicePanel #bmvTalk{border-radius:14px;min-height:48px;font-size:14px;font-weight:700;letter-spacing:.01em;background:linear-gradient(135deg,#0a6b38,#15a050);box-shadow:0 6px 16px rgba(16,120,66,.26);transition:transform .15s,box-shadow .2s,background .2s}
+#bmfVoicePanel #bmvTalk:hover{transform:translateY(-1px);box-shadow:0 9px 20px rgba(16,120,66,.32)}
+#bmfVoicePanel #bmvTalk:active{transform:translateY(0)}
+#bmfVoicePanel #bmvTalk.stop{background:#fff;color:#b42318;border:1.5px solid #f0c4be;box-shadow:none}
+#bmfVoicePanel #bmvTalk.stop:hover{background:#fef3f2}
+#bmfVoicePanel .bmv-subcontrols{margin-top:10px;gap:8px}
+#bmfVoicePanel #bmvText{border:1px solid #dbe6df;border-radius:12px;padding:11px 14px;font-size:13px;background:#f8fbf9;transition:border-color .2s,box-shadow .2s,background .2s}
+#bmfVoicePanel #bmvText:focus{border-color:#15a050;background:#fff;box-shadow:0 0 0 3px rgba(21,160,80,.12)}
+#bmfVoicePanel #bmvSend{background:#0f7a42;color:#fff;border-radius:12px;padding:0 18px;font-weight:700;transition:background .2s}
+#bmfVoicePanel #bmvSend:hover{background:#0a6b38}
+</style>
 </body></html>
