@@ -5614,7 +5614,7 @@ init();
   catch(e){recognitionStarting=false;if(e.name!=='InvalidStateError')console.warn('BMF-AI microphone:',e)}
  }
  let micWatchTimer=null,micListening=false;
- let bargeStream=null,bargeCtx=null,bargeAnalyser=null,bargeTimer=null,bargeHits=0,speakStart=0,echoBase=0,wasSpeakingMon=false,speechEpoch=0,pendingQuestion=null;
+ let bargeDisabled=false,loudMs=0,lastRecogAt=0,bargeStream=null,bargeCtx=null,bargeAnalyser=null,bargeTimer=null,bargeHits=0,speakStart=0,echoBase=0,wasSpeakingMon=false,speechEpoch=0,pendingQuestion=null;
  // Potong suara AI begitu pengguna mulai bicara (barge-in), lalu langsung dengarkan.
  function bargeIn(){
   speechEpoch++;bargeHits=0;
@@ -5625,8 +5625,16 @@ init();
   setStatus('Mendengarkan',true);
   if(!micListening){recognitionStarting=false;startRecognition()}
  }
+ function bargeConflict(){
+  // Mikrofon kedua mengganggu pengenalan suara di perangkat ini: matikan fitur potong, pulihkan pengenalan.
+  console.warn('BMF: fitur potong suara dimatikan karena mengganggu pengenalan suara.');
+  bargeDisabled=true;stopBargeMonitor();loudMs=0;
+  try{if(recognition)recognition.abort()}catch{}
+  micListening=false;recognitionStarting=false;
+  clearTimeout(restartTimer);restartTimer=setTimeout(startRecognition,300);
+ }
  async function startBargeMonitor(){
-  if(bargeStream||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+  if(bargeDisabled||bargeStream||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
   try{
    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
    if(!voiceActive){stream.getTracks().forEach(t=>t.stop());return}
@@ -5641,7 +5649,11 @@ init();
     bargeAnalyser.getByteTimeDomainData(buf);
     let sum=0;for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;sum+=v*v}
     const rms=Math.sqrt(sum/buf.length);
-    if(!isSpeaking){wasSpeakingMon=false;bargeHits=0;return}
+    if(!isSpeaking){
+     wasSpeakingMon=false;bargeHits=0;
+     if(rms>0.05)loudMs+=60;else loudMs=Math.max(0,loudMs-30);
+     if(loudMs>2500&&!busy&&performance.now()-lastRecogAt>4000){bargeConflict();return}
+     return}
     const now=performance.now();
     if(!wasSpeakingMon){wasSpeakingMon=true;speakStart=now;echoBase=0}
     // 0,6 detik pertama dipakai mengukur gema suara AI sendiri sebagai batas dasar.
@@ -5672,12 +5684,14 @@ init();
  function setupRecognition(){
   if(!SR){note('Browser ini tidak menyediakan Speech Recognition. Gunakan Chrome/Edge terbaru atau kolom ketik.');return false}
   recognition=new SR();recognition.lang='id-ID';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
-  recognition.onstart=()=>{recognitionStarting=false;micListening=true;clearTimeout(micWatchTimer);if(voiceActive&&!isSpeaking)setStatus('Mendengarkan · silakan bicara',true)};
+  recognition.onstart=()=>{recognitionStarting=false;micListening=true;lastRecogAt=performance.now();clearTimeout(micWatchTimer);if(voiceActive&&!bargeStream&&!bargeDisabled)setTimeout(()=>{if(voiceActive&&micListening)startBargeMonitor()},500);if(voiceActive&&!isSpeaking)setStatus('Mendengarkan · silakan bicara',true)};
   recognition.onspeechstart=()=>{
+   lastRecogAt=performance.now();
    if(ignoreRecognitionResults||isSpeaking)return;
    clearTimeout(speechPauseTimer);
   };
   recognition.onresult=e=>{
+   lastRecogAt=performance.now();
    // Abaikan event yang terlambat datang saat sesi mikrofon sedang dihentikan.
    if(ignoreRecognitionResults||isSpeaking)return;
    const latest=e.results[e.results.length-1];
@@ -5723,7 +5737,6 @@ init();
   // Tombol mikrofon hanya memulai pengenalan suara; jangan putar ulang sapaan.
   setStatus('Meminta izin mikrofon…',true);
   startRecognition();
-  startBargeMonitor();
   // Pengaman: jika mikrofon tidak aktif dalam 6 detik, beri tahu penyebabnya, jangan menggantung.
   clearTimeout(micWatchTimer);
   micWatchTimer=setTimeout(()=>{
