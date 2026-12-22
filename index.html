@@ -5042,7 +5042,12 @@ init();
   if(/ada kendala/i.test(s))return 'Terjadi kendala';
   return 'Siap membantu'};
  const setStatus=(s,live=false)=>{const l=statusLabel(s);status.textContent=l;dot.classList.toggle('live',!!live);dot.dataset.state=l};
- function addMsg(who,txt){const empty=msgs.querySelector('.bmv-empty');if(empty)empty.remove();const d=document.createElement('div');d.className='bmv-msg '+who;d.textContent=txt;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
+ function addMsg(who,txt){const empty=msgs.querySelector('.bmv-empty');if(empty)empty.remove();const d=document.createElement('div');d.className='bmv-msg '+who;d.textContent=txt;
+  if(who==='user'&&msgs.querySelector('.bmv-msg.user')){const sep=document.createElement('div');sep.className='bmv-turn';sep.textContent='Pertanyaan baru · '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});msgs.appendChild(sep)}
+  if(who==='ai')placeAnswer(d);else msgs.appendChild(d);
+  msgs.scrollTop=msgs.scrollHeight;return d;}
+ let queuedBubble=null;
+ function placeAnswer(d){const sep=queuedBubble&&queuedBubble.previousElementSibling;msgs.insertBefore(d,sep&&sep.classList.contains('bmv-turn')?sep:queuedBubble)}
  function addConfirmationMsg(txt){
   const empty=msgs.querySelector('.bmv-empty');if(empty)empty.remove();
   const d=document.createElement('section');d.className='bmv-msg bmv-confirm';d.setAttribute('role','status');d.setAttribute('aria-live','polite');
@@ -5052,7 +5057,7 @@ init();
   head.append(check,title);
   const body=document.createElement('div');body.className='bmv-confirm-body';body.textContent=txt;
   const foot=document.createElement('div');foot.className='bmv-confirm-foot';foot.textContent='Tersimpan ke akun BMF · Riwayat dapat diperiksa di modul terkait';
-  d.append(head,body,foot);msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;
+  d.append(head,body,foot);placeAnswer(d);msgs.scrollTop=msgs.scrollHeight;return d;
  }
  function note(txt){if(/Gemini|Supabase|Edge Function/i.test(String(txt))){console.warn('BMF-AI:',txt);return}addMsg('note',txt)}
  function bmfGreetingName(){
@@ -5555,7 +5560,7 @@ init();
   return out.slice(0,300);
  }
  async function askAI(question){
-  if(busy){pendingQuestion=question;return}
+  if(busy){pendingQuestion=question;queuedBubble=[...msgs.querySelectorAll('.bmv-msg.user')].pop()||null;return}
   busy=true;let released=false;const myEpoch=++speechEpoch;setStatus('BMF-AI sedang memproses…',true);
   try{
    let answer='',audioBase64=null,audioMimeType='audio/wav';
@@ -5578,6 +5583,7 @@ init();
    }
    history.push({role:'user',text:question},{role:'model',text:answer});history=history.slice(-12);
    if(isSaveCommand)addConfirmationMsg(answer);else addMsg('ai',answer);
+   queuedBubble=null;
    // Lepas kunci sebelum suara diputar agar pertanyaan baru bisa langsung diproses.
    busy=false;released=true;
    if(pendingQuestion){const q=pendingQuestion;pendingQuestion=null;askAI(q);return}
@@ -5600,7 +5606,7 @@ init();
    console.error('BMF-AI:',err);
    const message=err.message||'Terjadi kesalahan';
    const errorSpeech='Waduh, belum berhasil ya. '+message;
-   addMsg('ai',errorSpeech);
+   addMsg('ai',errorSpeech);queuedBubble=null;
    if(voiceActive){
     try{const cloud=await bmfGetCloudSpeech(errorSpeech);speakAnswer(errorSpeech,cloud.audioBase64,cloud.audioMimeType)}
     catch(ttsError){console.warn('BMF-AI error TTS:',ttsError);speakAnswer(errorSpeech)}
@@ -5671,20 +5677,23 @@ init();
   try{if(bargeCtx)bargeCtx.close()}catch{}
   bargeCtx=null;
  }
- let speechPauseTimer=null,pendingFinalText='',pendingInterimText='',lastSubmittedSpeech='',ignoreRecognitionResults=false;
+ let speechPauseTimer=null,pendingFinalText='',pendingInterimText='',lastSubmittedSpeech='',ignoreRecognitionResults=false,sentInSession='',lastSubmittedAt=0;
  function submitRecognizedSpeech(){
   clearTimeout(speechPauseTimer);
-  const question=(pendingFinalText+' '+pendingInterimText).replace(/\s+/g,' ').trim();
+  const full=(pendingFinalText+' '+pendingInterimText).replace(/\s+/g,' ').trim();
   pendingFinalText='';pendingInterimText='';
-  if(!question||question===lastSubmittedSpeech)return;
-  lastSubmittedSpeech=question;
+  // Sebagian browser HP mengirim ulang ucapan lama di depan ucapan baru: buang bagian lama.
+  let question=full;
+  if(sentInSession&&full.toLowerCase().startsWith(sentInSession.toLowerCase()+' '))question=full.slice(sentInSession.length).trim();
+  if(!question||(question===lastSubmittedSpeech&&Date.now()-lastSubmittedAt<3000))return;
+  sentInSession=full;lastSubmittedSpeech=question;lastSubmittedAt=Date.now();
   addMsg('user',question);
   askAI(question);
  }
  function setupRecognition(){
   if(!SR){note('Browser ini tidak menyediakan Speech Recognition. Gunakan Chrome/Edge terbaru atau kolom ketik.');return false}
   recognition=new SR();recognition.lang='id-ID';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
-  recognition.onstart=()=>{recognitionStarting=false;micListening=true;lastRecogAt=performance.now();clearTimeout(micWatchTimer);if(voiceActive&&!bargeStream&&!bargeDisabled)setTimeout(()=>{if(voiceActive&&micListening)startBargeMonitor()},500);if(voiceActive&&!isSpeaking)setStatus('Mendengarkan · silakan bicara',true)};
+  recognition.onstart=()=>{sentInSession='';recognitionStarting=false;micListening=true;lastRecogAt=performance.now();clearTimeout(micWatchTimer);if(voiceActive&&!bargeStream&&!bargeDisabled)setTimeout(()=>{if(voiceActive&&micListening)startBargeMonitor()},500);if(voiceActive&&!isSpeaking)setStatus('Mendengarkan · silakan bicara',true)};
   recognition.onspeechstart=()=>{
    lastRecogAt=performance.now();
    if(ignoreRecognitionResults||isSpeaking)return;
@@ -5698,7 +5707,7 @@ init();
    if(!latest||!latest[0])return;
    const transcript=(latest[0].transcript||'').trim();
    if(!transcript)return;
-   if(latest.isFinal){pendingFinalText=(pendingFinalText+' '+transcript).trim();pendingInterimText=''}
+   if(latest.isFinal){pendingFinalText=transcript.toLowerCase().startsWith(pendingFinalText.toLowerCase())?transcript:(pendingFinalText+' '+transcript).trim();pendingInterimText=''}
    else{pendingInterimText=transcript}
    clearTimeout(speechPauseTimer);
    // Kirim otomatis setelah jeda bicara singkat; tidak perlu menekan tombol kirim.
@@ -7480,6 +7489,8 @@ body{overflow-x:hidden}
 #bmfVoicePanel .bmv-msg.ai{background:#fff;border:1px solid #e4ede7;color:#1f3a2c;box-shadow:0 1px 3px rgba(16,52,36,.05);border-bottom-left-radius:5px}
 #bmfVoicePanel .bmv-msg.user{background:linear-gradient(135deg,#0f7a42,#16a052);color:#fff;border-bottom-right-radius:5px}
 #bmfVoicePanel .bmv-msg.note{background:#fff7e6;border:1px solid #f4e2b8;color:#7a5a1f;border-radius:12px;font-size:11.5px}
+#bmfVoicePanel .bmv-turn{display:flex;align-items:center;gap:10px;flex:none;margin:10px 0 2px;font-size:10.5px;color:#7b8f83}
+#bmfVoicePanel .bmv-turn::before,#bmfVoicePanel .bmv-turn::after{content:"";flex:1;height:1px;background:#dbe8df}
 #bmfVoicePanel .bmv-empty{color:#6a7d71;font-size:13px}
 #bmfVoicePanel .bmv-empty b{font-size:16px;color:#173f2a;font-weight:800}
 #bmfVoicePanel .bmv-controls{padding:14px 16px 16px;background:#fff;border-top:1px solid #edf2ee}
